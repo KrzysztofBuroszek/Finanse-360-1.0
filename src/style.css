@@ -41,3 +41,10 @@ input.kwota{width:120px;text-align:right}
 .pasek{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
 .notka{color:var(--cichy);font-size:13px;margin:8px 0 0}
 .puste{color:var(--cichy);font-size:14px;padding:6px 0}
+.suma-roku{font-size:26px;font-weight:600}
+.kafelki{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kafelek{border:1px solid var(--linia);background:#fff;border-radius:14px;padding:10px 8px;text-align:left;font:inherit;color:var(--tekst);cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:76px}
+.kafelek .mies{font-size:13px;color:var(--cichy);text-transform:capitalize}
+.kafelek .kw{font-size:15px;font-weight:600}
+.kafelek .zn{font-size:12px;color:var(--ostrzez)}
+.kafelek.z-niedoborem{background:var(--ostrzez-tlo);border-color:#efd5d2}

@@ -130,7 +130,7 @@
     app.innerHTML = "";
     app.appendChild(el("h1", { text: "Dochody" }));
     app.appendChild(zakladki());
-    app.appendChild(ui.widok === "miesiac" ? widokMiesiaca() : widokPlanu());
+    app.appendChild(ui.widok === "miesiac" ? widokMiesiaca() : ui.widok === "rok" ? widokRoku() : widokPlanu());
   }
 
   function zakladki() {
@@ -141,7 +141,7 @@
         onclick: function () { ui.widok = klucz; przerysuj(); }
       });
     }
-    return el("div", { class: "zakladki" }, [przycisk("miesiac", "Miesiąc"), przycisk("plan", "Plan roku")]);
+    return el("div", { class: "zakladki" }, [przycisk("miesiac", "Miesiąc"), przycisk("rok", "Rok"), przycisk("plan", "Plan roku")]);
   }
 
   /* ---------- widok miesiąca ---------- */
@@ -241,6 +241,42 @@
       zapisz(); przerysuj();
     } });
     return el("div", { class: "formularz" }, [wybor, kwota, notatka, el("div", { class: "pelny" }, [dodaj])]);
+  }
+
+  /* ---------- widok roczny ---------- */
+
+  function widokRoku() {
+    var r = rok();
+    var kont = el("div");
+    kont.appendChild(el("div", { class: "nawig" }, [
+      el("button", { "aria-label": "Poprzedni rok", text: "‹", onclick: function () { ui.rok--; przerysuj(); } }),
+      el("div", { class: "tytul", text: "Rok " + ui.rok }),
+      el("button", { "aria-label": "Następny rok", text: "›", onclick: function () { ui.rok++; przerysuj(); } })
+    ]));
+
+    var sumaRoku = 0;
+    for (var i = 0; i < 12; i++) { sumaRoku += dochodMiesiaca(r, i); }
+    kont.appendChild(el("div", { class: "karta" }, [
+      el("h2", { text: "Suma dochodu roku" }),
+      el("div", { class: "suma-roku", text: zl(sumaRoku) })
+    ]));
+
+    var siatka = el("div", { class: "kafelki" });
+    for (var m = 0; m < 12; m++) {
+      (function (m) {
+        var niedobor = sumaPrzeznaczen(r, m) - dochodMiesiaca(r, m) > 0.004;
+        siatka.appendChild(el("button", {
+          class: "kafelek" + (niedobor ? " z-niedoborem" : ""),
+          onclick: function () { ui.miesiac = m; ui.widok = "miesiac"; przerysuj(); }
+        }, [
+          el("span", { class: "mies", text: MIESIACE[m] }),
+          el("span", { class: "kw", text: zl(dochodMiesiaca(r, m)) }),
+          niedobor ? el("span", { class: "zn", text: "niedobór" }) : null
+        ]));
+      })(m);
+    }
+    kont.appendChild(siatka);
+    return kont;
   }
 
   /* ---------- plan roku ---------- */
