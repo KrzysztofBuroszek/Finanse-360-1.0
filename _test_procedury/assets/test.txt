@@ -1,0 +1,1 @@
+Plik testowy z katalogu assets. Jeśli go widzisz w repozytorium, katalog assets został wgrany poprawnie.
