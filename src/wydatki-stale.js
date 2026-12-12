@@ -1,0 +1,461 @@
+(function () {
+  "use strict";
+
+  var KLUCZ = "f360_wydatki_stale_v1";
+  var MIESIACE = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
+  var POCZATKOWE = [
+    ["Telefon i internet", ["Internet", "Telefon Krzysztofa", "Telefon Anny", "Telefon dzieci", "Bilety / inne"]],
+    ["Subskrypcje", ["SkyShowtime", "HBO", "Prime", "Netflix", "Disney+", "Apple One"]],
+    ["Dom", ["Prąd", "Gaz", "Woda", "Wywóz śmieci"]],
+    ["Jedzenie", ["Jedzenie"]],
+    ["Transport", ["MG", "Vectra"]],
+    ["Zadłużenia", ["Kredyt konsumencki / inny", "Nadpłata kredytu", "Zadłużenia z pliku"]],
+    ["Przyszłość", ["Ubezpieczenie Anny (Prudential / KIF)", "Ubezpieczenie Krzyśka", "Konto emerytalne Anny", "Konto emerytalne Krzyśka"]],
+    ["Zapłać sobie", ["Anna", "Krzysiek", "Wyjścia"]]
+  ];
+
+  var teraz = new Date();
+  var ui = {
+    widok: "miesiac", rok: teraz.getFullYear(), miesiac: teraz.getMonth(),
+    otwarte: {}, edytowana: null, edytowanaKat: null, dodawanieDo: null, nowaKategoria: false, pozyczka: null
+  };
+  var stan = wczytaj();
+  var kontener = null;
+  var licznik = 0;
+
+  /* ---------- dane ---------- */
+
+  function domyslny() {
+    var st = { kategorie: [], pozycje: [], lata: {} };
+    POCZATKOWE.forEach(function (k, i) {
+      var kid = "k" + (i + 1);
+      st.kategorie.push({ id: kid, nazwa: k[0] });
+      k[1].forEach(function (n, j) { st.pozycje.push({ id: "p" + (i + 1) + "_" + (j + 1), nazwa: n, kat: kid, kwota: 0 }); });
+    });
+    return st;
+  }
+
+  function wczytaj() {
+    try {
+      var t = window.localStorage.getItem(KLUCZ);
+      if (t) {
+        var o = JSON.parse(t);
+        if (o && o.kategorie && o.pozycje && o.lata) { return o; }
+      }
+    } catch (e) { /* brak dostępu do pamięci przeglądarki */ }
+    return domyslny();
+  }
+
+  function zapisz() {
+    try { window.localStorage.setItem(KLUCZ, JSON.stringify(stan)); } catch (e) { /* tryb prywatny */ }
+  }
+
+  function noweId(prefiks) {
+    licznik++;
+    return prefiks + Date.now().toString(36) + licznik.toString(36);
+  }
+
+  function rokDane(y) {
+    if (!stan.lata[y]) { stan.lata[y] = { nadp: {}, zapl: {} }; }
+    return stan.lata[y];
+  }
+
+  function tablica(obiekt, id) {
+    if (!obiekt[id]) {
+      var t = [];
+      for (var i = 0; i < 12; i++) { t.push(null); }
+      obiekt[id] = t;
+    }
+    return obiekt[id];
+  }
+
+  function plan(p, y, m) {
+    var o = tablica(rokDane(y).nadp, p.id)[m];
+    return o !== null ? o : p.kwota;
+  }
+
+  function zaplacone(p, y, m) { return tablica(rokDane(y).zapl, p.id)[m]; }
+
+  /* Pozycja pożyczki jest widoczna tylko w miesiącach, w których ma ratę lub jest zapłacona. */
+  function widoczna(p, y, m) {
+    if (!p.pozyczka) { return true; }
+    return plan(p, y, m) !== 0 || zaplacone(p, y, m) !== null;
+  }
+
+  function sumyMiesiaca(y, m) {
+    var s = { plan: 0, zaplacone: 0, pozostalo: 0, niezaplacone: 0 };
+    stan.pozycje.forEach(function (p) {
+      if (!widoczna(p, y, m)) { return; }
+      var pl = plan(p, y, m);
+      var z = zaplacone(p, y, m);
+      s.plan += pl;
+      if (z !== null) { s.zaplacone += z; }
+      else { s.pozostalo += pl; if (pl > 0) { s.niezaplacone++; } }
+    });
+    return s;
+  }
+
+  /* ---------- liczby i DOM ---------- */
+
+  function liczba(tekst) {
+    var t = String(tekst).replace(/\s/g, "").replace(",", ".");
+    if (t === "") { return null; }
+    var n = parseFloat(t);
+    return isNaN(n) ? null : n;
+  }
+
+  function zaokragl(n) { return Math.round(n * 100) / 100; }
+
+  function zl(n) {
+    var r = zaokragl(n);
+    var ulamek = Math.abs(r - Math.round(r)) > 0.001 ? 2 : 0;
+    return r.toLocaleString("pl-PL", { minimumFractionDigits: ulamek, maximumFractionDigits: 2 }) + " zł";
+  }
+
+  function el(tag, atrybuty, dzieci) {
+    var e = document.createElement(tag);
+    if (atrybuty) {
+      Object.keys(atrybuty).forEach(function (k) {
+        if (k === "class") { e.className = atrybuty[k]; }
+        else if (k === "text") { e.textContent = atrybuty[k]; }
+        else if (k.indexOf("on") === 0) { e.addEventListener(k.slice(2), atrybuty[k]); }
+        else { e.setAttribute(k, atrybuty[k]); }
+      });
+    }
+    (dzieci || []).forEach(function (d) { if (d) { e.appendChild(d); } });
+    return e;
+  }
+
+  function poleKwoty(wartosc, onZmiana, etykieta, klasa) {
+    var i = el("input", { type: "text", inputmode: "decimal", class: klasa || "kwota", placeholder: "0", "aria-label": etykieta });
+    if (wartosc !== null && wartosc !== undefined) { i.value = String(wartosc).replace(".", ","); }
+    i.addEventListener("change", function () { onZmiana(liczba(i.value)); });
+    return i;
+  }
+
+  function poleTekstu(wartosc, etykieta) {
+    var i = el("input", { type: "text", "aria-label": etykieta, placeholder: etykieta });
+    i.value = wartosc || "";
+    return i;
+  }
+
+  function przerysuj() {
+    kontener.innerHTML = "";
+    kontener.appendChild(el("h1", { text: "Wydatki stałe" }));
+    kontener.appendChild(zakladki());
+    kontener.appendChild(ui.widok === "miesiac" ? widokMiesiaca() : widokRoku());
+  }
+
+  function zakladki() {
+    function przycisk(klucz, tekst) {
+      return el("button", { class: ui.widok === klucz ? "aktywna" : "", text: tekst, onclick: function () { ui.widok = klucz; przerysuj(); } });
+    }
+    return el("div", { class: "zakladki" }, [przycisk("miesiac", "Miesiąc"), przycisk("rok", "Rok")]);
+  }
+
+  function nawigacja(tytul, wstecz, dalej) {
+    return el("div", { class: "nawig" }, [
+      el("button", { "aria-label": "Poprzedni", text: "‹", onclick: wstecz }),
+      el("div", { class: "tytul", text: tytul }),
+      el("button", { "aria-label": "Następny", text: "›", onclick: dalej })
+    ]);
+  }
+
+  /* ---------- widok miesiąca ---------- */
+
+  function widokMiesiaca() {
+    var y = ui.rok;
+    var m = ui.miesiac;
+    var kont = el("div");
+
+    kont.appendChild(nawigacja(MIESIACE[m] + " " + y,
+      function () { if (ui.miesiac === 0) { ui.miesiac = 11; ui.rok--; } else { ui.miesiac--; } przerysuj(); },
+      function () { if (ui.miesiac === 11) { ui.miesiac = 0; ui.rok++; } else { ui.miesiac++; } przerysuj(); }));
+
+    var s = sumyMiesiaca(y, m);
+    kont.appendChild(el("div", { class: "karta" }, [
+      el("div", { class: "wiersz" }, [el("div", { class: "nazwa", text: "Zaplanowane" }), el("strong", { class: "s-plan", text: zl(s.plan) })]),
+      el("div", { class: "wiersz" }, [el("div", { class: "nazwa", text: "Zapłacone" }), el("strong", { class: "s-zaplacone", text: zl(s.zaplacone) })]),
+      el("div", { class: "wiersz" }, [el("div", { class: "nazwa", text: "Pozostało do zapłaty" }), el("strong", { class: "s-pozostalo", text: zl(s.pozostalo) })])
+    ]));
+
+    stan.kategorie.forEach(function (k) { kont.appendChild(blokKategorii(k, y, m)); });
+
+    kont.appendChild(formularzKategorii());
+    kont.appendChild(formularzPozyczki());
+    return kont;
+  }
+
+  function blokKategorii(k, y, m) {
+    var pozycje = stan.pozycje.filter(function (p) { return p.kat === k.id; });
+    var suma = 0;
+    pozycje.forEach(function (p) { if (widoczna(p, y, m)) { suma += plan(p, y, m); } });
+
+    var d = el("details", { class: "kategoria", "data-kat": k.nazwa });
+    if (ui.otwarte[k.id]) { d.open = true; }
+    d.addEventListener("toggle", function () { ui.otwarte[k.id] = d.open; });
+    d.appendChild(el("summary", null, [el("span", { class: "kat-nazwa", text: k.nazwa }), el("span", { class: "kat-suma", text: zl(suma) })]));
+
+    var tresc = el("div", { class: "kat-tresc" });
+    pozycje.forEach(function (p) {
+      if (ui.edytowana === p.id) { tresc.appendChild(edytorPozycji(p)); }
+      else if (widoczna(p, y, m)) { tresc.appendChild(wierszPozycji(p, y, m)); }
+    });
+    if (!pozycje.length) { tresc.appendChild(el("div", { class: "puste", text: "Brak pozycji." })); }
+
+    if (ui.dodawanieDo === k.id) { tresc.appendChild(formularzPozycji(k)); }
+    if (ui.edytowanaKat === k.id) { tresc.appendChild(edytorKategorii(k, pozycje.length)); }
+
+    var pasek = el("div", { class: "pasek" });
+    pasek.appendChild(el("button", { class: "przycisk cichy", text: "Dodaj pozycję", onclick: function () { ui.dodawanieDo = k.id; ui.otwarte[k.id] = true; przerysuj(); } }));
+    pasek.appendChild(el("button", { class: "przycisk cichy", text: "Edytuj kategorię", onclick: function () { ui.edytowanaKat = k.id; ui.otwarte[k.id] = true; przerysuj(); } }));
+    tresc.appendChild(pasek);
+    d.appendChild(tresc);
+    return d;
+  }
+
+  function wierszPozycji(p, y, m) {
+    var pl = plan(p, y, m);
+    var z = zaplacone(p, y, m);
+    var cb = el("input", { type: "checkbox", class: "ptaszek", "aria-label": "Zapłacone: " + p.nazwa });
+    cb.checked = z !== null;
+    cb.addEventListener("change", function () {
+      tablica(rokDane(y).zapl, p.id)[m] = cb.checked ? plan(p, y, m) : null;
+      zapisz(); przerysuj();
+    });
+
+    var wiersz = el("div", { class: "wiersz pozycja" }, [
+      cb,
+      el("div", { class: "nazwa", text: p.nazwa }),
+      poleKwoty(pl, function (v) { tablica(rokDane(y).nadp, p.id)[m] = v; zapisz(); przerysuj(); }, "Kwota: " + p.nazwa),
+      el("button", { class: "usun", "aria-label": "Edytuj pozycję " + p.nazwa, text: "✎", onclick: function () { ui.edytowana = p.id; przerysuj(); } })
+    ]);
+    if (z === null) { return wiersz; }
+
+    var rzeczywista = el("div", { class: "wiersz podwiersz" }, [
+      el("div", { class: "nazwa", text: "Zapłacono" }),
+      poleKwoty(z, function (v) { tablica(rokDane(y).zapl, p.id)[m] = v === null ? plan(p, y, m) : v; zapisz(); przerysuj(); }, "Zapłacono: " + p.nazwa)
+    ]);
+    return el("div", null, [wiersz, rzeczywista]);
+  }
+
+  function opcjeKategorii(wybrana) {
+    var s = el("select", { "aria-label": "Kategoria" });
+    stan.kategorie.forEach(function (k) {
+      var o = el("option", { value: k.id, text: k.nazwa });
+      if (k.id === wybrana) { o.selected = true; }
+      s.appendChild(o);
+    });
+    return s;
+  }
+
+  function edytorPozycji(p) {
+    var nazwa = poleTekstu(p.nazwa, "Nazwa pozycji");
+    var kat = opcjeKategorii(p.kat);
+    var kwota = poleKwoty(p.kwota, function () {}, "Kwota domyślna na każdy miesiąc", "kwota");
+    return el("div", { class: "edytor" }, [
+      el("div", { class: "formularz" }, [
+        nazwa, kat,
+        el("div", { class: "pelny" }, [el("label", { class: "etykieta", text: "Kwota domyślna na każdy miesiąc (zmiana nie rusza kwot wpisanych w pojedynczych miesiącach)" }), kwota])
+      ]),
+      el("div", { class: "pasek" }, [
+        el("button", { class: "przycisk", text: "Zapisz", onclick: function () {
+          var n = nazwa.value.trim();
+          if (!n) { nazwa.focus(); return; }
+          p.nazwa = n; p.kat = kat.value;
+          var v = liczba(kwota.value);
+          p.kwota = v === null ? 0 : v;
+          ui.edytowana = null; zapisz(); przerysuj();
+        } }),
+        el("button", { class: "przycisk cichy", text: "Anuluj", onclick: function () { ui.edytowana = null; przerysuj(); } }),
+        el("button", { class: "przycisk cichy", text: "Usuń pozycję", onclick: function () {
+          if (window.confirm("Usunąć pozycję „" + p.nazwa + "” razem z jej kwotami i oznaczeniami zapłaty?")) {
+            stan.pozycje = stan.pozycje.filter(function (x) { return x.id !== p.id; });
+            Object.keys(stan.lata).forEach(function (r) { delete stan.lata[r].nadp[p.id]; delete stan.lata[r].zapl[p.id]; });
+            ui.edytowana = null; zapisz(); przerysuj();
+          }
+        } })
+      ])
+    ]);
+  }
+
+  function formularzPozycji(k) {
+    var nazwa = poleTekstu("", "Nazwa nowej pozycji");
+    var kwota = el("input", { type: "text", inputmode: "decimal", placeholder: "Kwota miesięczna", "aria-label": "Kwota nowej pozycji" });
+    return el("div", { class: "edytor" }, [
+      el("div", { class: "formularz" }, [nazwa, kwota]),
+      el("div", { class: "pasek" }, [
+        el("button", { class: "przycisk", text: "Dodaj", onclick: function () {
+          var n = nazwa.value.trim();
+          if (!n) { nazwa.focus(); return; }
+          var v = liczba(kwota.value);
+          stan.pozycje.push({ id: noweId("p"), nazwa: n, kat: k.id, kwota: v === null ? 0 : v });
+          ui.dodawanieDo = null; zapisz(); przerysuj();
+        } }),
+        el("button", { class: "przycisk cichy", text: "Anuluj", onclick: function () { ui.dodawanieDo = null; przerysuj(); } })
+      ])
+    ]);
+  }
+
+  function edytorKategorii(k, ile) {
+    var nazwa = poleTekstu(k.nazwa, "Nazwa kategorii");
+    var komunikat = el("p", { class: "notka" });
+    return el("div", { class: "edytor" }, [
+      el("div", { class: "formularz" }, [el("div", { class: "pelny" }, [nazwa])]),
+      komunikat,
+      el("div", { class: "pasek" }, [
+        el("button", { class: "przycisk", text: "Zapisz", onclick: function () {
+          var n = nazwa.value.trim();
+          if (!n) { nazwa.focus(); return; }
+          k.nazwa = n; ui.edytowanaKat = null; zapisz(); przerysuj();
+        } }),
+        el("button", { class: "przycisk cichy", text: "Anuluj", onclick: function () { ui.edytowanaKat = null; przerysuj(); } }),
+        el("button", { class: "przycisk cichy", text: "Usuń kategorię", onclick: function () {
+          if (ile > 0) { komunikat.textContent = "Najpierw przenieś lub usuń pozycje z tej kategorii."; return; }
+          if (window.confirm("Usunąć kategorię „" + k.nazwa + "”?")) {
+            stan.kategorie = stan.kategorie.filter(function (x) { return x.id !== k.id; });
+            ui.edytowanaKat = null; zapisz(); przerysuj();
+          }
+        } })
+      ])
+    ]);
+  }
+
+  function formularzKategorii() {
+    if (!ui.nowaKategoria) {
+      return el("div", { class: "pasek" }, [el("button", { class: "przycisk cichy", text: "Dodaj kategorię", onclick: function () { ui.nowaKategoria = true; przerysuj(); } })]);
+    }
+    var nazwa = poleTekstu("", "Nazwa nowej kategorii");
+    return el("div", { class: "karta" }, [
+      el("h2", { text: "Nowa kategoria" }),
+      el("div", { class: "formularz" }, [el("div", { class: "pelny" }, [nazwa])]),
+      el("div", { class: "pasek" }, [
+        el("button", { class: "przycisk", text: "Dodaj kategorię", onclick: function () {
+          var n = nazwa.value.trim();
+          if (!n) { nazwa.focus(); return; }
+          stan.kategorie.push({ id: noweId("k"), nazwa: n });
+          ui.nowaKategoria = false; zapisz(); przerysuj();
+        } }),
+        el("button", { class: "przycisk cichy", text: "Anuluj", onclick: function () { ui.nowaKategoria = false; przerysuj(); } })
+      ])
+    ]);
+  }
+
+  /* ---------- pożyczka: podział na miesiące ---------- */
+
+  function nastepnyMiesiac(i) {
+    var mi = teraz.getMonth() + 1 + i;
+    return { rok: teraz.getFullYear() + Math.floor(mi / 12), miesiac: mi % 12 };
+  }
+
+  function formularzPozyczki() {
+    var P = ui.pozyczka;
+    if (!P) {
+      return el("div", { class: "pasek" }, [el("button", { class: "przycisk cichy", text: "Dodaj pożyczkę", onclick: function () {
+        ui.pozyczka = { nazwa: "", kwota: null, n: 3, raty: null }; przerysuj();
+      } })]);
+    }
+    var karta = el("div", { class: "karta" }, [el("h2", { text: "Nowa pożyczka (spłata od następnego miesiąca)" })]);
+
+    if (!P.raty) {
+      var nazwa = poleTekstu(P.nazwa, "Nazwa pożyczki");
+      var kwota = el("input", { type: "text", inputmode: "decimal", placeholder: "Kwota pożyczki", "aria-label": "Kwota pożyczki" });
+      if (P.kwota !== null) { kwota.value = String(P.kwota).replace(".", ","); }
+      var n = el("input", { type: "number", min: "1", max: "60", "aria-label": "Liczba miesięcy" });
+      n.value = P.n;
+      karta.appendChild(el("div", { class: "formularz" }, [nazwa, kwota, el("div", { class: "pelny" }, [el("label", { class: "etykieta", text: "Na ile miesięcy podzielić" }), n])]));
+      karta.appendChild(el("div", { class: "pasek" }, [
+        el("button", { class: "przycisk", text: "Podziel", onclick: function () {
+          var nz = nazwa.value.trim();
+          var kw = liczba(kwota.value);
+          var ile = parseInt(n.value, 10);
+          if (!nz) { nazwa.focus(); return; }
+          if (kw === null || kw <= 0) { kwota.focus(); return; }
+          if (!ile || ile < 1 || ile > 60) { n.focus(); return; }
+          var baza = Math.floor(kw / ile * 100) / 100;
+          var raty = [];
+          for (var i = 0; i < ile; i++) { raty.push(baza); }
+          raty[ile - 1] = zaokragl(kw - baza * (ile - 1));
+          P.nazwa = nz; P.kwota = kw; P.n = ile; P.raty = raty;
+          przerysuj();
+        } }),
+        el("button", { class: "przycisk cichy", text: "Anuluj", onclick: function () { ui.pozyczka = null; przerysuj(); } })
+      ]));
+      karta.appendChild(el("p", { class: "notka", text: "Pożyczka z okna Dochody nie dodaje się tu jeszcze automatycznie." }));
+      return karta;
+    }
+
+    var razem = el("div", { class: "suma" });
+    function odswiez() {
+      var s = 0;
+      P.raty.forEach(function (r) { s += r; });
+      var roznica = zaokragl(s - P.kwota);
+      razem.innerHTML = "";
+      razem.appendChild(el("span", { text: "Suma rat" }));
+      razem.appendChild(el("span", { class: "suma-rat", text: zl(s) + (roznica !== 0 ? " (różnica względem pożyczki: " + (roznica > 0 ? "+" : "−") + zl(Math.abs(roznica)) + ")" : "") }));
+    }
+    P.raty.forEach(function (r, i) {
+      var mm = nastepnyMiesiac(i);
+      karta.appendChild(el("div", { class: "wiersz" }, [
+        el("div", { class: "nazwa", text: MIESIACE[mm.miesiac] + " " + mm.rok }),
+        poleKwoty(r, function (v) { P.raty[i] = v === null ? 0 : v; odswiez(); }, "Rata " + (i + 1))
+      ]));
+    });
+    odswiez();
+    karta.appendChild(razem);
+    karta.appendChild(el("div", { class: "pasek" }, [
+      el("button", { class: "przycisk", text: "Zatwierdź", onclick: function () {
+        var kat = null;
+        stan.kategorie.forEach(function (k) { if (k.nazwa === "Zadłużenia") { kat = k; } });
+        if (!kat) { kat = { id: noweId("k"), nazwa: "Zadłużenia" }; stan.kategorie.push(kat); }
+        var poz = { id: noweId("p"), nazwa: P.nazwa, kat: kat.id, kwota: 0, pozyczka: true };
+        stan.pozycje.push(poz);
+        P.raty.forEach(function (r, i) {
+          var mm = nastepnyMiesiac(i);
+          tablica(rokDane(mm.rok).nadp, poz.id)[mm.miesiac] = r;
+        });
+        ui.otwarte[kat.id] = true;
+        ui.pozyczka = null; zapisz(); przerysuj();
+      } }),
+      el("button", { class: "przycisk cichy", text: "Wstecz", onclick: function () { P.raty = null; przerysuj(); } }),
+      el("button", { class: "przycisk cichy", text: "Anuluj", onclick: function () { ui.pozyczka = null; przerysuj(); } })
+    ]));
+    return karta;
+  }
+
+  /* ---------- widok roczny ---------- */
+
+  function widokRoku() {
+    var y = ui.rok;
+    var kont = el("div");
+    kont.appendChild(nawigacja("Rok " + y, function () { ui.rok--; przerysuj(); }, function () { ui.rok++; przerysuj(); }));
+
+    var sumaRoku = 0;
+    for (var i = 0; i < 12; i++) { sumaRoku += sumyMiesiaca(y, i).plan; }
+    kont.appendChild(el("div", { class: "karta" }, [
+      el("h2", { text: "Suma zaplanowana w roku" }),
+      el("div", { class: "suma-roku", text: zl(sumaRoku) })
+    ]));
+
+    var siatka = el("div", { class: "kafelki" });
+    for (var m = 0; m < 12; m++) {
+      (function (m) {
+        var s = sumyMiesiaca(y, m);
+        var opis = s.niezaplacone > 0 ? "do zapłaty: " + s.niezaplacone : (s.plan > 0 ? "wszystko zapłacone" : "");
+        siatka.appendChild(el("button", {
+          class: "kafelek" + (s.niezaplacone > 0 ? " z-niedoborem" : ""),
+          onclick: function () { ui.miesiac = m; ui.widok = "miesiac"; przerysuj(); }
+        }, [
+          el("span", { class: "mies", text: MIESIACE[m] }),
+          el("span", { class: "kw", text: zl(s.plan) }),
+          opis ? el("span", { class: "zn", text: opis }) : null
+        ]));
+      })(m);
+    }
+    kont.appendChild(siatka);
+    return kont;
+  }
+
+  window.F360 = window.F360 || {};
+  window.F360.wydatkiStale = { montuj: function (k) { kontener = k; przerysuj(); } };
+})();

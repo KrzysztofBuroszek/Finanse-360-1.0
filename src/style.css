@@ -48,3 +48,20 @@ input.kwota{width:120px;text-align:right}
 .kafelek .kw{font-size:15px;font-weight:600}
 .kafelek .zn{font-size:12px;color:var(--ostrzez)}
 .kafelek.z-niedoborem{background:var(--ostrzez-tlo);border-color:#efd5d2}
+.okna{display:flex;gap:4px;border-bottom:1px solid var(--linia);margin-bottom:12px}
+.okna button{flex:1;border:0;background:transparent;padding:12px 8px;font:inherit;font-size:16px;color:var(--cichy);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.okna button.aktywne{color:var(--tekst);font-weight:600;border-bottom-color:var(--akcent)}
+details.kategoria{border:1px solid var(--linia);border-radius:16px;margin-bottom:10px;background:#fff;overflow:hidden}
+details.kategoria summary{display:flex;justify-content:space-between;align-items:center;padding:14px;cursor:pointer;list-style:none;font-weight:600}
+details.kategoria summary::-webkit-details-marker{display:none}
+details.kategoria summary::after{content:"›";color:var(--cichy);margin-left:10px;transition:transform .15s}
+details.kategoria[open] summary::after{transform:rotate(90deg)}
+.kat-nazwa{flex:1}
+.kat-suma{color:var(--cichy);font-weight:500}
+.kat-tresc{padding:0 14px 12px}
+.ptaszek{width:22px;height:22px;accent-color:var(--akcent);flex:none}
+.podwiersz{padding-left:32px;color:var(--cichy);font-size:14px}
+.edytor{background:var(--tlo-karty);border-radius:12px;padding:10px;margin:8px 0}
+.etykieta{font-size:13px;color:var(--cichy);display:block;margin-bottom:4px}
+.formularz input[type=number]{width:100%}
+.wersja{margin-top:28px;text-align:center;font-size:12px;color:var(--cichy)}

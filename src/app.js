@@ -1,349 +1,58 @@
 (function () {
   "use strict";
 
-  var KLUCZ = "f360_dochody_v1";
-  var MIESIACE = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
-  var PRZEZNACZENIA = [
-    ["stale", "Wydatki stałe"],
-    ["zaplanowane", "Wydatki zaplanowane"],
-    ["inwestycje", "Inwestycje"],
-    ["pozyczka", "Spłata pożyczki"],
-    ["poduszka", "Poduszka bezpieczeństwa"]
+  /* Numer wersji: 0.<etap>.<kolejna paczka>. Zwiększany z każdą paczką z kodem. */
+  var WERSJA = "0.3.2";
+  var DATA_WERSJI = "12.12.2026";
+
+  var KLUCZ_OKNA = "f360_okno";
+  var OKNA = [
+    { id: "dochody", nazwa: "Dochody" },
+    { id: "wydatki-stale", nazwa: "Wydatki stałe" }
   ];
-  var JEDNORAZOWY = "jednorazowy";
+  var aktywne = wczytajOkno();
 
-  var stan = wczytaj();
-  var teraz = new Date();
-  var ui = { widok: "miesiac", rok: teraz.getFullYear(), miesiac: teraz.getMonth() };
-
-  /* ---------- dane ---------- */
-
-  function domyslny() {
-    return { zrodla: [{ id: "s1", nazwa: "Anna" }, { id: "s2", nazwa: "Krzysiek" }], lata: {} };
-  }
-
-  function wczytaj() {
+  function wczytajOkno() {
     try {
-      var t = window.localStorage.getItem(KLUCZ);
-      if (t) {
-        var o = JSON.parse(t);
-        if (o && o.zrodla && o.lata) { return o; }
-      }
+      var o = window.localStorage.getItem(KLUCZ_OKNA);
+      for (var i = 0; i < OKNA.length; i++) { if (OKNA[i].id === o) { return o; } }
     } catch (e) { /* brak dostępu do pamięci przeglądarki */ }
-    return domyslny();
+    return OKNA[0].id;
   }
 
-  function zapisz() {
-    try { window.localStorage.setItem(KLUCZ, JSON.stringify(stan)); } catch (e) { /* tryb prywatny */ }
+  function zapiszOkno() {
+    try { window.localStorage.setItem(KLUCZ_OKNA, aktywne); } catch (e) { /* tryb prywatny */ }
   }
 
-  function pustaTablica() {
-    var t = [];
-    for (var i = 0; i < 12; i++) { t.push(null); }
-    return t;
-  }
-
-  function rok() {
-    var r = stan.lata[ui.rok];
-    if (!r) {
-      r = { plan: {}, rzecz: {}, jedn: [], przezn: [] };
-      for (var i = 0; i < 12; i++) { r.jedn.push([]); r.przezn.push({}); }
-      stan.lata[ui.rok] = r;
-    }
-    stan.zrodla.forEach(function (z) {
-      if (!r.plan[z.id]) { r.plan[z.id] = pustaTablica(); }
-      if (!r.rzecz[z.id]) { r.rzecz[z.id] = pustaTablica(); }
-    });
-    return r;
-  }
-
-  function nazwaZrodla(id) {
-    for (var i = 0; i < stan.zrodla.length; i++) { if (stan.zrodla[i].id === id) { return stan.zrodla[i].nazwa; } }
-    return "Dochód jednorazowy";
-  }
-
-  /* ---------- liczby ---------- */
-
-  function liczba(tekst) {
-    var t = String(tekst).replace(/\s/g, "").replace(",", ".");
-    if (t === "") { return null; }
-    var n = parseFloat(t);
-    return isNaN(n) ? null : n;
-  }
-
-  function zl(n) {
-    var r = Math.round(n * 100) / 100;
-    var ulamek = Math.abs(r - Math.round(r)) > 0.001 ? 2 : 0;
-    return r.toLocaleString("pl-PL", { minimumFractionDigits: ulamek, maximumFractionDigits: 2 }) + " zł";
-  }
-
-  function znak(n) {
-    return (n > 0 ? "+" : n < 0 ? "−" : "") + zl(Math.abs(n));
-  }
-
-  /* Dochód źródła w miesiącu: rzeczywisty, a gdy go jeszcze nie wpisano – plan. */
-  function dochodZrodla(r, id, m) {
-    var rz = r.rzecz[id][m];
-    if (rz !== null) { return rz; }
-    var p = r.plan[id][m];
-    return p !== null ? p : 0;
-  }
-
-  function dochodMiesiaca(r, m) {
-    var suma = 0;
-    stan.zrodla.forEach(function (z) { suma += dochodZrodla(r, z.id, m); });
-    r.jedn[m].forEach(function (w) { suma += w.kwota; });
-    return suma;
-  }
-
-  function sumaPrzeznaczen(r, m) {
-    var suma = 0;
-    PRZEZNACZENIA.forEach(function (p) { suma += r.przezn[m][p[0]] || 0; });
-    return suma;
-  }
-
-  /* ---------- pomocnicze DOM ---------- */
-
-  function el(tag, atrybuty, dzieci) {
+  function el(tag, atrybuty) {
     var e = document.createElement(tag);
-    if (atrybuty) {
-      Object.keys(atrybuty).forEach(function (k) {
-        if (k === "class") { e.className = atrybuty[k]; }
-        else if (k === "text") { e.textContent = atrybuty[k]; }
-        else if (k.indexOf("on") === 0) { e.addEventListener(k.slice(2), atrybuty[k]); }
-        else { e.setAttribute(k, atrybuty[k]); }
-      });
-    }
-    (dzieci || []).forEach(function (d) { if (d) { e.appendChild(d); } });
+    Object.keys(atrybuty || {}).forEach(function (k) {
+      if (k === "class") { e.className = atrybuty[k]; }
+      else if (k === "text") { e.textContent = atrybuty[k]; }
+      else if (k.indexOf("on") === 0) { e.addEventListener(k.slice(2), atrybuty[k]); }
+      else { e.setAttribute(k, atrybuty[k]); }
+    });
     return e;
   }
 
-  function poleKwoty(wartosc, placeholder, onZmiana, etykieta) {
-    var i = el("input", { type: "text", inputmode: "decimal", class: "kwota", placeholder: placeholder || "0", "aria-label": etykieta || "kwota" });
-    if (wartosc !== null && wartosc !== undefined) { i.value = String(wartosc).replace(".", ","); }
-    i.addEventListener("change", function () { onZmiana(liczba(i.value)); });
-    return i;
-  }
-
-  function przerysuj() {
+  function rysuj() {
     var app = document.getElementById("app");
     app.innerHTML = "";
-    app.appendChild(el("h1", { text: "Dochody" }));
-    app.appendChild(zakladki());
-    app.appendChild(ui.widok === "miesiac" ? widokMiesiaca() : ui.widok === "rok" ? widokRoku() : widokPlanu());
-  }
-
-  function zakladki() {
-    function przycisk(klucz, tekst) {
-      return el("button", {
-        class: ui.widok === klucz ? "aktywna" : "",
-        text: tekst,
-        onclick: function () { ui.widok = klucz; przerysuj(); }
-      });
-    }
-    return el("div", { class: "zakladki" }, [przycisk("miesiac", "Miesiąc"), przycisk("rok", "Rok"), przycisk("plan", "Plan roku")]);
-  }
-
-  /* ---------- widok miesiąca ---------- */
-
-  function widokMiesiaca() {
-    var r = rok();
-    var m = ui.miesiac;
-    var kont = el("div");
-
-    kont.appendChild(el("div", { class: "nawig" }, [
-      el("button", { "aria-label": "Poprzedni miesiąc", text: "‹", onclick: function () {
-        if (ui.miesiac === 0) { ui.miesiac = 11; ui.rok--; } else { ui.miesiac--; }
-        przerysuj();
-      } }),
-      el("div", { class: "tytul", text: MIESIACE[m] + " " + ui.rok }),
-      el("button", { "aria-label": "Następny miesiąc", text: "›", onclick: function () {
-        if (ui.miesiac === 11) { ui.miesiac = 0; ui.rok++; } else { ui.miesiac++; }
-        przerysuj();
-      } })
-    ]));
-
-    /* dochody */
-    var kartaD = el("div", { class: "karta" }, [el("h2", { text: "Dochody" })]);
-    if (!stan.zrodla.length) { kartaD.appendChild(el("div", { class: "puste", text: "Brak źródeł. Dodaj je w zakładce „Plan roku”." })); }
-    stan.zrodla.forEach(function (z) {
-      var plan = r.plan[z.id][m];
-      var rz = r.rzecz[z.id][m];
-      var etykieta = el("div", { class: "nazwa", text: z.nazwa });
-      var wiersz = el("div", { class: "wiersz" }, [etykieta]);
-      if (rz !== null && plan !== null) {
-        var d = rz - plan;
-        wiersz.appendChild(el("span", { class: "rozn " + (d > 0 ? "plus" : d < 0 ? "minus" : "zero"), text: znak(d) }));
-      }
-      wiersz.appendChild(poleKwoty(rz, plan !== null ? String(plan).replace(".", ",") : "0", function (v) {
-        r.rzecz[z.id][m] = v; zapisz(); przerysuj();
-      }, z.nazwa));
-      kartaD.appendChild(wiersz);
+    var pasek = el("div", { class: "okna" });
+    OKNA.forEach(function (o) {
+      pasek.appendChild(el("button", {
+        class: o.id === aktywne ? "aktywne" : "",
+        text: o.nazwa,
+        onclick: function () { aktywne = o.id; zapiszOkno(); rysuj(); }
+      }));
     });
-
-    /* jednorazowe */
-    r.jedn[m].forEach(function (w, idx) {
-      var opis = el("div", { class: "nazwa" }, [
-        document.createTextNode(nazwaZrodla(w.zrodlo)),
-        w.notatka ? el("small", { text: w.notatka }) : null
-      ]);
-      kartaD.appendChild(el("div", { class: "wiersz" }, [
-        opis,
-        el("span", { text: zl(w.kwota) }),
-        el("button", { class: "usun", "aria-label": "Usuń", text: "×", onclick: function () {
-          r.jedn[m].splice(idx, 1); zapisz(); przerysuj();
-        } })
-      ]));
-    });
-    kartaD.appendChild(formularzJednorazowy(r, m));
-
-    kartaD.appendChild(el("div", { class: "suma" }, [el("span", { text: "Suma dochodu" }), el("span", { text: zl(dochodMiesiaca(r, m)) })]));
-    kartaD.appendChild(el("p", { class: "notka", text: "Gdy nie wpisano kwoty rzeczywistej, do sumy liczy się plan." }));
-    kont.appendChild(kartaD);
-
-    /* przeznaczenia */
-    var kartaP = el("div", { class: "karta" }, [el("h2", { text: "Przeznaczenie dochodu" })]);
-    PRZEZNACZENIA.forEach(function (p) {
-      kartaP.appendChild(el("div", { class: "wiersz" }, [
-        el("div", { class: "nazwa", text: p[1] }),
-        poleKwoty(r.przezn[m][p[0]] !== undefined ? r.przezn[m][p[0]] : null, "0", function (v) {
-          if (v === null) { delete r.przezn[m][p[0]]; } else { r.przezn[m][p[0]] = v; }
-          zapisz(); przerysuj();
-        }, p[1])
-      ]));
-    });
-    kartaP.appendChild(el("div", { class: "suma" }, [el("span", { text: "Suma przeznaczeń" }), el("span", { text: zl(sumaPrzeznaczen(r, m)) })]));
-    kartaP.appendChild(el("p", { class: "notka", text: "Na razie kwoty wpisujesz ręcznie. Później będą pobierane z pozostałych okien." }));
-    kont.appendChild(kartaP);
-
-    var niedobor = sumaPrzeznaczen(r, m) - dochodMiesiaca(r, m);
-    if (niedobor > 0.004) {
-      kont.appendChild(el("div", { class: "niedobor" }, [el("span", { text: "Niedobór" }), el("span", { text: zl(niedobor) })]));
-    } else {
-      kont.appendChild(el("div", { class: "brak-niedoboru", text: "Brak niedoboru" }));
-    }
-    return kont;
+    app.appendChild(pasek);
+    var tresc = el("div");
+    app.appendChild(tresc);
+    var modul = window.F360[aktywne === "dochody" ? "dochody" : "wydatkiStale"];
+    modul.montuj(tresc);
+    app.appendChild(el("div", { class: "wersja", id: "wersja", text: "Finanse 360 · wersja " + WERSJA + " · " + DATA_WERSJI }));
   }
 
-  function formularzJednorazowy(r, m) {
-    var wybor = el("select", { "aria-label": "Źródło" });
-    stan.zrodla.forEach(function (z) { wybor.appendChild(el("option", { value: z.id, text: z.nazwa })); });
-    wybor.appendChild(el("option", { value: JEDNORAZOWY, text: "Dochód jednorazowy" }));
-    var notatka = el("input", { type: "text", placeholder: "Notatka (np. OLX, darowizna)", class: "pelny", "aria-label": "Notatka" });
-    var kwota = el("input", { type: "text", inputmode: "decimal", placeholder: "Kwota", "aria-label": "Kwota jednorazowa" });
-    function pokazNotatke() { notatka.style.display = wybor.value === JEDNORAZOWY ? "" : "none"; }
-    wybor.addEventListener("change", pokazNotatke);
-    pokazNotatke();
-    var dodaj = el("button", { class: "przycisk", text: "Dodaj", onclick: function () {
-      var v = liczba(kwota.value);
-      if (v === null) { kwota.focus(); return; }
-      r.jedn[m].push({ zrodlo: wybor.value, notatka: wybor.value === JEDNORAZOWY ? notatka.value.trim() : "", kwota: v });
-      zapisz(); przerysuj();
-    } });
-    return el("div", { class: "formularz" }, [wybor, kwota, notatka, el("div", { class: "pelny" }, [dodaj])]);
-  }
-
-  /* ---------- widok roczny ---------- */
-
-  function widokRoku() {
-    var r = rok();
-    var kont = el("div");
-    kont.appendChild(el("div", { class: "nawig" }, [
-      el("button", { "aria-label": "Poprzedni rok", text: "‹", onclick: function () { ui.rok--; przerysuj(); } }),
-      el("div", { class: "tytul", text: "Rok " + ui.rok }),
-      el("button", { "aria-label": "Następny rok", text: "›", onclick: function () { ui.rok++; przerysuj(); } })
-    ]));
-
-    var sumaRoku = 0;
-    for (var i = 0; i < 12; i++) { sumaRoku += dochodMiesiaca(r, i); }
-    kont.appendChild(el("div", { class: "karta" }, [
-      el("h2", { text: "Suma dochodu roku" }),
-      el("div", { class: "suma-roku", text: zl(sumaRoku) })
-    ]));
-
-    var siatka = el("div", { class: "kafelki" });
-    for (var m = 0; m < 12; m++) {
-      (function (m) {
-        var niedobor = sumaPrzeznaczen(r, m) - dochodMiesiaca(r, m) > 0.004;
-        siatka.appendChild(el("button", {
-          class: "kafelek" + (niedobor ? " z-niedoborem" : ""),
-          onclick: function () { ui.miesiac = m; ui.widok = "miesiac"; przerysuj(); }
-        }, [
-          el("span", { class: "mies", text: MIESIACE[m] }),
-          el("span", { class: "kw", text: zl(dochodMiesiaca(r, m)) }),
-          niedobor ? el("span", { class: "zn", text: "niedobór" }) : null
-        ]));
-      })(m);
-    }
-    kont.appendChild(siatka);
-    return kont;
-  }
-
-  /* ---------- plan roku ---------- */
-
-  function widokPlanu() {
-    var r = rok();
-    var kont = el("div");
-
-    kont.appendChild(el("div", { class: "nawig" }, [
-      el("button", { "aria-label": "Poprzedni rok", text: "‹", onclick: function () { ui.rok--; przerysuj(); } }),
-      el("div", { class: "tytul", text: "Plan " + ui.rok }),
-      el("button", { "aria-label": "Następny rok", text: "›", onclick: function () { ui.rok++; przerysuj(); } })
-    ]));
-
-    stan.zrodla.forEach(function (z) {
-      var karta = el("div", { class: "karta" }, [el("h2", { text: z.nazwa })]);
-      var siatka = el("div", { class: "siatka" });
-      var suma = 0;
-      for (var m = 0; m < 12; m++) {
-        (function (m) {
-          var p = r.plan[z.id][m];
-          if (p !== null) { suma += p; }
-          var i = poleKwoty(p, "0", function (v) { r.plan[z.id][m] = v; zapisz(); przerysuj(); }, z.nazwa + " " + MIESIACE[m]);
-          i.className = "";
-          siatka.appendChild(el("div", null, [el("label", { text: MIESIACE[m] }), i]));
-        })(m);
-      }
-      karta.appendChild(siatka);
-      karta.appendChild(el("div", { class: "suma" }, [el("span", { text: "Suma planu roku" }), el("span", { text: zl(suma) })]));
-
-      var wszystkie = el("input", { type: "text", inputmode: "decimal", placeholder: "Kwota", class: "kwota", "aria-label": "Kwota na wszystkie miesiące" });
-      var pasek = el("div", { class: "pasek" }, [
-        wszystkie,
-        el("button", { class: "przycisk cichy", text: "Wpisz we wszystkie miesiące", onclick: function () {
-          var v = liczba(wszystkie.value);
-          if (v === null) { wszystkie.focus(); return; }
-          for (var k = 0; k < 12; k++) { r.plan[z.id][k] = v; }
-          zapisz(); przerysuj();
-        } }),
-        el("button", { class: "przycisk cichy", text: "Usuń źródło", onclick: function () {
-          if (window.confirm("Usunąć źródło „" + z.nazwa + "” razem z jego planem i wpisanymi kwotami?")) {
-            stan.zrodla = stan.zrodla.filter(function (x) { return x.id !== z.id; });
-            Object.keys(stan.lata).forEach(function (rk) { delete stan.lata[rk].plan[z.id]; delete stan.lata[rk].rzecz[z.id]; });
-            zapisz(); przerysuj();
-          }
-        } })
-      ]);
-      karta.appendChild(pasek);
-      kont.appendChild(karta);
-    });
-
-    var nowa = el("input", { type: "text", placeholder: "Nazwa nowego źródła", "aria-label": "Nazwa nowego źródła", class: "pelny" });
-    kont.appendChild(el("div", { class: "karta" }, [
-      el("h2", { text: "Nowe źródło dochodu" }),
-      el("div", { class: "formularz" }, [
-        nowa,
-        el("div", { class: "pelny" }, [el("button", { class: "przycisk", text: "Dodaj źródło", onclick: function () {
-          var n = nowa.value.trim();
-          if (!n) { nowa.focus(); return; }
-          stan.zrodla.push({ id: "s" + Date.now(), nazwa: n });
-          zapisz(); przerysuj();
-        } })])
-      ]),
-      el("p", { class: "notka", text: "Źródło zostaje na liście, dopóki go nie usuniesz." })
-    ]));
-    return kont;
-  }
-
-  przerysuj();
+  rysuj();
 })();
