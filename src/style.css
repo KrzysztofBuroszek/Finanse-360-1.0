@@ -81,3 +81,18 @@ details.kategoria[open] summary::after{transform:rotate(90deg)}
 .znacznik{font-size:12px;color:var(--cichy);font-weight:400}
 .rozn-mala{font-size:13px;color:var(--cichy)}
 .kafelki{margin-bottom:14px}
+.okna{flex-wrap:wrap}
+.okna button{flex:1 1 auto;padding:10px 6px}
+.status{font-size:13px;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.ok-st{background:#edf5f0;color:var(--ok)}
+.niedobor-st{background:var(--ostrzez-tlo);color:var(--ostrzez)}
+.chipy{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--linia);border-radius:10px;padding:8px;font-size:14px;background:#fff}
+.chip input{padding:0}
+.pasek.maly{margin:0 0 8px;padding-left:2px}
+.pasek.maly .przycisk{padding:6px 12px;font-size:14px}
+.karta.uwaga{background:var(--ostrzez-tlo);border-color:#efd5d2}
+.plan-wiersz{border-bottom:1px solid var(--linia)}
+.plan-wiersz:last-child{border-bottom:0}
+.plan-wiersz .wiersz{border-bottom:0;padding:6px 0}
+.zakladki button{white-space:nowrap;font-size:14px;padding:9px 4px}

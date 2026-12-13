@@ -362,5 +362,13 @@
     return wynik;
   }
 
-  window.F360.dochody = { montuj: function (k) { kontener = k; przerysuj(); }, podsumowanie: podsumowanie };
+  /* Limit wpłaty na Wydatki zaplanowane w miesiącu (kwota z przeznaczeń) albo null, gdy nie wpisano. */
+  function limitZaplanowane(y, m) {
+    var r = stan.lata[y];
+    if (!r || !r.przezn[m]) { return null; }
+    var v = r.przezn[m].zaplanowane;
+    return typeof v === "number" ? v : null;
+  }
+
+  window.F360.dochody = { montuj: function (k) { kontener = k; przerysuj(); }, podsumowanie: podsumowanie, limitZaplanowane: limitZaplanowane };
 })();
