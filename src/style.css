@@ -75,3 +75,9 @@ details.kategoria[open] summary::after{transform:rotate(90deg)}
 .przekroczono{color:var(--ostrzez)!important}
 .wpis .nazwa small{display:block}
 .okna button{white-space:nowrap;font-size:15px;padding:12px 4px}
+.okna button{font-size:14px}
+.wynik{display:flex;justify-content:space-between;font-weight:600;padding-top:10px;margin-top:4px;border-top:1px solid var(--linia)}
+.wynik.minus strong{color:var(--ostrzez)}
+.znacznik{font-size:12px;color:var(--cichy);font-weight:400}
+.rozn-mala{font-size:13px;color:var(--cichy)}
+.kafelki{margin-bottom:14px}

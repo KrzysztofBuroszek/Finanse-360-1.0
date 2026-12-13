@@ -564,5 +564,16 @@
   }
 
   window.F360 = window.F360 || {};
-  window.F360.pojazdy = { montuj: function (k) { kontener = k; przerysuj(); } };
+  /* Dla okna Podsumowanie: wydatki z datą (bez raty leasingu, bo ta jest w Wydatkach stałych). */
+  function podsumowanie(y, m) {
+    var wynik = { suma: 0, pojazdy: [] };
+    stan.pojazdy.forEach(function (p) {
+      var s = suma(wydatkiPojazdu(p, y, m, null));
+      wynik.suma += s;
+      wynik.pojazdy.push({ nazwa: p.nazwa, suma: s });
+    });
+    return wynik;
+  }
+
+  window.F360.pojazdy = { montuj: function (k) { kontener = k; przerysuj(); }, podsumowanie: podsumowanie };
 })();

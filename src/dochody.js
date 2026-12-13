@@ -346,5 +346,21 @@
   }
 
   window.F360 = window.F360 || {};
-  window.F360.dochody = { montuj: function (k) { kontener = k; przerysuj(); } };
+  /* Dla okna Podsumowanie: tylko odczyt, niczego nie tworzy. */
+  function podsumowanie(y, m) {
+    var r = stan.lata[y];
+    var wynik = { dochod: 0, plan: 0, roznica: 0, jednorazowe: 0, rzeczywiste: false };
+    if (!r) { return wynik; }
+    stan.zrodla.forEach(function (z) {
+      var pl = r.plan[z.id] && r.plan[z.id][m] !== null && r.plan[z.id][m] !== undefined ? r.plan[z.id][m] : 0;
+      var rz = r.rzecz[z.id] ? r.rzecz[z.id][m] : null;
+      var dochod = rz !== null && rz !== undefined ? rz : pl;
+      if (rz !== null && rz !== undefined) { wynik.rzeczywiste = true; }
+      wynik.plan += pl; wynik.dochod += dochod; wynik.roznica += dochod - pl;
+    });
+    (r.jedn[m] || []).forEach(function (w) { wynik.jednorazowe += w.kwota; wynik.dochod += w.kwota; wynik.rzeczywiste = true; });
+    return wynik;
+  }
+
+  window.F360.dochody = { montuj: function (k) { kontener = k; przerysuj(); }, podsumowanie: podsumowanie };
 })();

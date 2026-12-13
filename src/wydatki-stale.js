@@ -467,5 +467,24 @@
     return null;
   }
 
-  window.F360.wydatkiStale = { montuj: function (k) { kontener = k; przerysuj(); }, planPoNazwie: planPoNazwie };
+  /* Dla okna Podsumowanie: zapłacone według zapłaconej kwoty, niezapłacone według planu. */
+  function podsumowanie(y, m) {
+    var wynik = { suma: 0, plan: 0, niezaplacone: 0, kategorie: [] };
+    stan.kategorie.forEach(function (k) {
+      var s = 0;
+      stan.pozycje.forEach(function (p) {
+        if (p.kat !== k.id || !widoczna(p, y, m)) { return; }
+        var pl = plan(p, y, m);
+        var z = zaplacone(p, y, m);
+        s += z !== null ? z : pl;
+        wynik.plan += pl;
+        if (z === null && pl > 0) { wynik.niezaplacone++; }
+      });
+      wynik.suma += s;
+      wynik.kategorie.push({ nazwa: k.nazwa, suma: s });
+    });
+    return wynik;
+  }
+
+  window.F360.wydatkiStale = { montuj: function (k) { kontener = k; przerysuj(); }, planPoNazwie: planPoNazwie, podsumowanie: podsumowanie };
 })();
