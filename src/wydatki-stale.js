@@ -457,5 +457,15 @@
   }
 
   window.F360 = window.F360 || {};
-  window.F360.wydatkiStale = { montuj: function (k) { kontener = k; przerysuj(); } };
+  /* Udostępnia plan pozycji po nazwie (używa okno Koszty pojazdu do raty leasingu). */
+  function planPoNazwie(nazwa, y, m) {
+    var szukana = String(nazwa).trim().toLowerCase();
+    for (var i = 0; i < stan.pozycje.length; i++) {
+      var p = stan.pozycje[i];
+      if (p.nazwa.trim().toLowerCase() === szukana) { return widoczna(p, y, m) ? plan(p, y, m) : 0; }
+    }
+    return null;
+  }
+
+  window.F360.wydatkiStale = { montuj: function (k) { kontener = k; przerysuj(); }, planPoNazwie: planPoNazwie };
 })();

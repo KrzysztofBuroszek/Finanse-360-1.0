@@ -2,13 +2,14 @@
   "use strict";
 
   /* Numer wersji: 0.<etap>.<kolejna paczka>. Zwiększany z każdą paczką z kodem. */
-  var WERSJA = "0.3.3";
+  var WERSJA = "0.4.1";
   var DATA_WERSJI = "12.12.2026";
 
   var KLUCZ_OKNA = "f360_okno";
   var OKNA = [
     { id: "dochody", nazwa: "Dochody" },
-    { id: "wydatki-stale", nazwa: "Wydatki stałe" }
+    { id: "wydatki-stale", nazwa: "Wydatki stałe" },
+    { id: "pojazdy", nazwa: "Pojazdy" }
   ];
   var aktywne = wczytajOkno();
 
@@ -49,7 +50,7 @@
     app.appendChild(pasek);
     var tresc = el("div");
     app.appendChild(tresc);
-    var modul = window.F360[aktywne === "dochody" ? "dochody" : "wydatkiStale"];
+    var modul = window.F360[{ "dochody": "dochody", "wydatki-stale": "wydatkiStale", "pojazdy": "pojazdy" }[aktywne]];
     modul.montuj(tresc);
     app.appendChild(el("div", { class: "wersja", id: "wersja", text: "Finanse 360 · wersja " + WERSJA + " · " + DATA_WERSJI }));
   }

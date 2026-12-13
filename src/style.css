@@ -65,3 +65,13 @@ details.kategoria[open] summary::after{transform:rotate(90deg)}
 .etykieta{font-size:13px;color:var(--cichy);display:block;margin-bottom:4px}
 .formularz input[type=number]{width:100%}
 .wersja{margin-top:28px;text-align:center;font-size:12px;color:var(--cichy)}
+.pojazdy{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pojazdy button{border:1px solid var(--linia);background:#fff;color:var(--cichy);border-radius:20px;padding:8px 16px;font:inherit;font-size:15px;cursor:pointer}
+.pojazdy button.aktywny{background:var(--akcent-tlo);border-color:var(--akcent);color:var(--akcent);font-weight:600}
+.pojazdy button.dodaj{padding:8px 13px}
+.wiersz-cb{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--tekst)}
+.formularz.wew{grid-template-columns:1fr 1fr;margin-top:0}
+.formularz input[type=date]{width:100%}
+.przekroczono{color:var(--ostrzez)!important}
+.wpis .nazwa small{display:block}
+.okna button{white-space:nowrap;font-size:15px;padding:12px 4px}
