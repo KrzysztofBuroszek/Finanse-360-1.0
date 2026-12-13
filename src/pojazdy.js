@@ -50,6 +50,13 @@
     return null;
   }
 
+  /* Lista rodzajów do wyboru w formularzu: paliwo na początku, reszta w dotychczasowej kolejności. */
+  function rodzajeDoWyboru() {
+    var paliwo = stan.rodzaje.filter(function (r) { return r.paliwo; });
+    var inne = stan.rodzaje.filter(function (r) { return !r.paliwo; });
+    return paliwo.concat(inne);
+  }
+
   function rodzajPoId(id) {
     for (var i = 0; i < stan.rodzaje.length; i++) { if (stan.rodzaje[i].id === id) { return stan.rodzaje[i]; } }
     return null;
@@ -326,7 +333,7 @@
     var data = el("input", { type: "date", "aria-label": "Data" });
     data.value = w ? w.data : dzisiaj();
     var rodzaj = el("select", { "aria-label": "Rodzaj kosztu" });
-    stan.rodzaje.forEach(function (r) {
+    rodzajeDoWyboru().forEach(function (r) {
       var o = el("option", { value: r.id, text: r.nazwa });
       if ((w && w.rodzaj === r.id) || (!w && F.rodzaj === r.id)) { o.selected = true; }
       rodzaj.appendChild(o);
@@ -410,7 +417,7 @@
     kont.appendChild(el("div", { class: "karta" }, wiersze));
 
     var pasekGora = el("div", { class: "pasek" }, [
-      el("button", { class: "przycisk", id: "dodaj-wydatek", text: "+ Dodaj wydatek", onclick: function () { ui.formularz = { tryb: "nowy", rodzaj: stan.rodzaje.length ? stan.rodzaje[0].id : null }; przerysuj(); } })
+      el("button", { class: "przycisk", id: "dodaj-wydatek", text: "+ Dodaj wydatek", onclick: function () { ui.formularz = { tryb: "nowy", rodzaj: rodzajeDoWyboru().length ? rodzajeDoWyboru()[0].id : null }; przerysuj(); } })
     ]);
     kont.appendChild(pasekGora);
     if (ui.formularz && ui.formularz.tryb === "nowy") { kont.appendChild(formularzWydatku(poj, null)); }
