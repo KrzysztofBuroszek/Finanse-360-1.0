@@ -37,13 +37,15 @@
     var d = F.dochody.podsumowanie(y, m);
     var s = F.wydatkiStale.podsumowanie(y, m);
     var p = F.pojazdy.podsumowanie(y, m);
+    var wp = F.zaplanowane && F.zaplanowane.wplata ? F.zaplanowane.wplata(y, m) : 0;
     var przyszly = y * 12 + m > teraz.getFullYear() * 12 + teraz.getMonth();
     /* Prognoza: miesiąc w przyszłości, są niezapłacone pozycje stałe albo brak rzeczywistych dochodów. */
     var prognoza = przyszly || s.niezaplacone > 0 || !d.rzeczywiste;
     return {
       dochod: d.dochod, roznica: d.roznica, stale: s.suma, kategorie: s.kategorie,
+      zaplanowane: zaokragl(wp),
       pojazdy: p.suma, listaPojazdow: p.pojazdy,
-      wynik: zaokragl(d.dochod - s.suma - p.suma), prognoza: prognoza
+      wynik: zaokragl(d.dochod - s.suma - wp - p.suma), prognoza: prognoza
     };
   }
 
@@ -53,17 +55,17 @@
   }
 
   function dlaRoku(y) {
-    var r = { dochod: 0, roznica: 0, stale: 0, pojazdy: 0, wynik: 0, miesiace: [], kategorie: {}, pojazdyLista: {}, kolejnoscKat: [], kolejnoscPoj: [] };
+    var r = { dochod: 0, roznica: 0, stale: 0, zaplanowane: 0, pojazdy: 0, wynik: 0, miesiace: [], kategorie: {}, pojazdyLista: {}, kolejnoscKat: [], kolejnoscPoj: [] };
     for (var m = 0; m < 12; m++) {
       var d = dane(y, m);
       r.miesiace.push(d);
-      r.dochod += d.dochod; r.roznica += d.roznica; r.stale += d.stale; r.pojazdy += d.pojazdy;
+      r.dochod += d.dochod; r.roznica += d.roznica; r.stale += d.stale; r.zaplanowane += d.zaplanowane; r.pojazdy += d.pojazdy;
       d.kategorie.forEach(function (k) { if (r.kolejnoscKat.indexOf(k.nazwa) < 0) { r.kolejnoscKat.push(k.nazwa); } });
       d.listaPojazdow.forEach(function (k) { if (r.kolejnoscPoj.indexOf(k.nazwa) < 0) { r.kolejnoscPoj.push(k.nazwa); } });
       dodajDoMapy(r.kategorie, d.kategorie);
       dodajDoMapy(r.pojazdyLista, d.listaPojazdow);
     }
-    r.wynik = zaokragl(r.dochod - r.stale - r.pojazdy);
+    r.wynik = zaokragl(r.dochod - r.stale - r.zaplanowane - r.pojazdy);
     return r;
   }
 
@@ -98,6 +100,7 @@
     var wiersze = [
       wiersz("Dochody", zl(d.dochod), "p-dochody", d.roznica !== 0 ? "względem planu " + znak(d.roznica) : ""),
       wiersz("Wydatki stałe", zl(d.stale), "p-stale"),
+      wiersz("Wpłaty na Wydatki zaplanowane", zl(d.zaplanowane), "p-zaplanowane"),
       wiersz("Koszty pojazdu", zl(d.pojazdy), "p-pojazdy")
     ];
     var w = el("div", { class: "wynik" + (d.wynik < 0 ? " minus" : "") }, [

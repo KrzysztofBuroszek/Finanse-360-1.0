@@ -703,6 +703,7 @@
   window.F360.zaplanowane = {
     montuj: function (k) { kontener = k; przerysuj(); },
     _licz: liczWplaty,
-    wplata: function (y, m) { return oblicz(y).wplata[m]; }
+    /* Wpłata obowiązująca w miesiącu. Tylko odczyt: dla roku bez żadnych danych zwraca 0 i niczego nie tworzy. */
+    wplata: function (y, m) { return stan.lata[y] ? oblicz(y).wplata[m] : 0; }
   };
 })();
