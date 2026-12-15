@@ -186,7 +186,7 @@
     r.jedn[m].forEach(function (w, idx) {
       var opis = el("div", { class: "nazwa" }, [
         document.createTextNode(nazwaZrodla(w.zrodlo)),
-        w.notatka ? el("small", { text: w.notatka }) : null
+        (w.notatka || w.pozyczka) ? el("small", { text: (w.notatka || "") + (w.pozyczka ? (w.notatka ? " · " : "") + "pożyczka, do spłaty " + zl(w.doSplaty) : "") }) : null
       ]);
       kartaD.appendChild(el("div", { class: "wiersz" }, [
         opis,
@@ -232,16 +232,43 @@
     wybor.appendChild(el("option", { value: JEDNORAZOWY, text: "Dochód jednorazowy" }));
     var notatka = el("input", { type: "text", placeholder: "Notatka (np. OLX, darowizna)", class: "pelny", "aria-label": "Notatka" });
     var kwota = el("input", { type: "text", inputmode: "decimal", placeholder: "Kwota", "aria-label": "Kwota jednorazowa" });
-    function pokazNotatke() { notatka.style.display = wybor.value === JEDNORAZOWY ? "" : "none"; }
+    var cb = el("input", { type: "checkbox", id: "jedn-pozyczka", "aria-label": "To pożyczka" });
+    var etCb = el("label", { class: "pozyczka-wybor", for: "jedn-pozyczka" }, [cb, document.createTextNode(" To pożyczka (podziel spłatę na raty w Wydatkach stałych)")]);
+    var doSplaty = el("input", { type: "text", inputmode: "decimal", placeholder: "Kwota do spłaty (puste = taka jak pożyczka)", class: "pelny", "aria-label": "Kwota do spłaty" });
+    var blokPozyczki = el("div", { class: "pelny" }, [etCb, doSplaty]);
+    function pokazNotatke() {
+      var j = wybor.value === JEDNORAZOWY;
+      notatka.style.display = j ? "" : "none";
+      blokPozyczki.style.display = j ? "" : "none";
+      if (!j) { cb.checked = false; }
+      doSplaty.style.display = cb.checked ? "" : "none";
+    }
     wybor.addEventListener("change", pokazNotatke);
+    cb.addEventListener("change", pokazNotatke);
     pokazNotatke();
     var dodaj = el("button", { class: "przycisk", text: "Dodaj", onclick: function () {
       var v = liczba(kwota.value);
       if (v === null) { kwota.focus(); return; }
-      r.jedn[m].push({ zrodlo: wybor.value, notatka: wybor.value === JEDNORAZOWY ? notatka.value.trim() : "", kwota: v });
-      zapisz(); przerysuj();
+      var poz = wybor.value === JEDNORAZOWY && cb.checked;
+      var wpis = { zrodlo: wybor.value, notatka: wybor.value === JEDNORAZOWY ? notatka.value.trim() : "", kwota: v };
+      var ds = null;
+      if (poz) {
+        ds = liczba(doSplaty.value);
+        if (ds === null) { ds = v; }
+        if (ds <= 0) { doSplaty.focus(); return; }
+        wpis.pozyczka = true; wpis.doSplaty = ds;
+      }
+      r.jedn[m].push(wpis);
+      zapisz();
+      var WS = window.F360.wydatkiStale;
+      if (poz && WS && WS.nowaPozyczka && window.F360.przejdzDo) {
+        WS.nowaPozyczka(wpis.notatka || "Pożyczka", ds);
+        window.F360.przejdzDo("wydatki-stale");
+        return;
+      }
+      przerysuj();
     } });
-    return el("div", { class: "formularz" }, [wybor, kwota, notatka, el("div", { class: "pelny" }, [dodaj])]);
+    return el("div", { class: "formularz" }, [wybor, kwota, notatka, blokPozyczki, el("div", { class: "pelny" }, [dodaj])]);
   }
 
   /* ---------- widok roczny ---------- */
@@ -317,7 +344,13 @@
     ]));
 
     stan.zrodla.forEach(function (z) {
-      var karta = el("div", { class: "karta" }, [el("h2", { text: z.nazwa })]);
+      var nazwaPole = el("input", { type: "text", class: "nazwa-zrodla", value: z.nazwa, "aria-label": "Nazwa źródła dochodu" });
+      nazwaPole.addEventListener("change", function () {
+        var n = nazwaPole.value.trim();
+        if (!n) { nazwaPole.value = z.nazwa; return; }
+        z.nazwa = n; zapisz(); przerysuj();
+      });
+      var karta = el("div", { class: "karta" }, [nazwaPole]);
       var siatka = el("div", { class: "siatka" });
       var suma = 0;
       for (var m = 0; m < 12; m++) {

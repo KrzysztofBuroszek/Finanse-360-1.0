@@ -2,7 +2,7 @@
   "use strict";
 
   /* Numer wersji: 0.<etap>.<kolejna paczka>. Zwiększany z każdą paczką z kodem. */
-  var WERSJA = "0.7.3";
+  var WERSJA = "0.7.4";
   var DATA_WERSJI = "15.12.2026";
 
   var KLUCZ_OKNA = "f360_okno";
@@ -58,6 +58,10 @@
     modul.montuj(tresc);
     app.appendChild(el("div", { class: "wersja", id: "wersja", text: "Finanse 360 · wersja " + WERSJA + " · " + DATA_WERSJI }));
   }
+
+  window.F360 = window.F360 || {};
+  /* Pozwala jednemu oknu przełączyć aplikację na inne (np. z Dochodów do Wydatków stałych). */
+  window.F360.przejdzDo = function (id) { aktywne = id; zapiszOkno(); rysuj(); };
 
   rysuj();
 })();

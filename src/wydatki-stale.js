@@ -381,7 +381,6 @@
         } }),
         el("button", { class: "przycisk cichy", text: "Anuluj", onclick: function () { ui.pozyczka = null; przerysuj(); } })
       ]));
-      karta.appendChild(el("p", { class: "notka", text: "Pożyczka z okna Dochody nie dodaje się tu jeszcze automatycznie." }));
       return karta;
     }
 
@@ -519,5 +518,12 @@
     return wynik;
   }
 
-  window.F360.wydatkiStale = { montuj: function (k) { kontener = k; przerysuj(); }, planPoNazwie: planPoNazwie, podsumowanie: podsumowanie };
+  /* Z okna Dochody: otwiera formularz pożyczki z wpisaną nazwą i kwotą do spłaty (użytkownik zatwierdza podział na raty). */
+  function nowaPozyczka(nazwa, kwota) {
+    ui.pozyczka = { nazwa: nazwa, kwota: kwota, n: 12, raty: null };
+    ui.widok = "miesiac";
+    ui.miesiac = teraz.getMonth(); ui.rok = teraz.getFullYear();
+  }
+
+  window.F360.wydatkiStale = { montuj: function (k) { kontener = k; przerysuj(); }, planPoNazwie: planPoNazwie, podsumowanie: podsumowanie, nowaPozyczka: nowaPozyczka };
 })();

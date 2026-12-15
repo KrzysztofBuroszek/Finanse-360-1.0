@@ -124,3 +124,5 @@ details.kategoria[open] summary::after{transform:rotate(90deg)}
 .tabela-roku td.do-zaplaty{color:var(--tekst)}
 .tabela-roku td.prognoza{font-style:italic}
 .tabela-roku td.minus,.tabela-roku tr.t-niedobor td{color:var(--ostrzez)}
+.nazwa-zrodla{width:100%;border:0;border-bottom:1px dashed var(--linia);font:inherit;font-size:17px;font-weight:600;padding:4px 0;margin-bottom:8px;background:transparent;color:var(--tekst)}
+.pozyczka-wybor{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--cichy);margin-bottom:6px}
