@@ -143,14 +143,14 @@
     kontener.innerHTML = "";
     kontener.appendChild(el("h1", { text: "Wydatki stałe" }));
     kontener.appendChild(zakladki());
-    kontener.appendChild(ui.widok === "miesiac" ? widokMiesiaca() : widokRoku());
+    kontener.appendChild(ui.widok === "miesiac" ? widokMiesiaca() : (ui.widok === "plan" ? widokPlanu() : widokRoku()));
   }
 
   function zakladki() {
     function przycisk(klucz, tekst) {
       return el("button", { class: ui.widok === klucz ? "aktywna" : "", text: tekst, onclick: function () { ui.widok = klucz; przerysuj(); } });
     }
-    return el("div", { class: "zakladki" }, [przycisk("miesiac", "Miesiąc"), przycisk("rok", "Rok")]);
+    return el("div", { class: "zakladki" }, [przycisk("miesiac", "Miesiąc"), przycisk("rok", "Rok"), przycisk("plan", "Plan roku")]);
   }
 
   function nawigacja(tytul, wstecz, dalej) {
@@ -420,6 +420,37 @@
       el("button", { class: "przycisk cichy", text: "Anuluj", onclick: function () { ui.pozyczka = null; przerysuj(); } })
     ]));
     return karta;
+  }
+
+  /* ---------- plan roku: kwoty domyślne pozycji ---------- */
+
+  function widokPlanu() {
+    var kont = el("div");
+    var razem = 0;
+    var bloki = [];
+    stan.kategorie.forEach(function (k) {
+      var poz = stan.pozycje.filter(function (p) { return p.kat === k.id && !p.pozyczka; });
+      var suma = 0;
+      poz.forEach(function (p) { suma += p.kwota || 0; });
+      razem += suma;
+      var karta = el("div", { class: "karta", "data-kat": k.nazwa });
+      karta.appendChild(el("div", { class: "wiersz" }, [el("h2", { text: k.nazwa }), el("strong", { class: "kat-suma", text: zl(suma) })]));
+      if (!poz.length) { karta.appendChild(el("div", { class: "puste", text: "Brak pozycji." })); }
+      poz.forEach(function (p) {
+        var n = poleTekstu(p.nazwa, "Nazwa pozycji");
+        n.className = "nazwa-pozycji";
+        n.addEventListener("change", function () { var t = n.value.trim(); if (t) { p.nazwa = t; zapisz(); } przerysuj(); });
+        karta.appendChild(el("div", { class: "wiersz pozycja" }, [n, poleKwoty(p.kwota, function (v) { p.kwota = v === null ? 0 : v; zapisz(); przerysuj(); }, "Plan na miesiąc: " + p.nazwa)]));
+      });
+      bloki.push(karta);
+    });
+    kont.appendChild(el("div", { class: "karta" }, [
+      el("div", { class: "wiersz" }, [el("div", { class: "nazwa", text: "Plan miesięczny razem" }), el("strong", { class: "s-plan-razem", text: zl(razem) })]),
+      el("div", { class: "wiersz" }, [el("div", { class: "nazwa", text: "Plan roczny razem" }), el("strong", { text: zl(razem * 12) })]),
+      el("p", { class: "notka", text: "Kwota domyślna na każdy miesiąc. Nie zmienia kwot wpisanych ręcznie w pojedynczych miesiącach. Raty pożyczek ustawiasz w widoku Miesiąc." })
+    ]));
+    bloki.forEach(function (b) { kont.appendChild(b); });
+    return kont;
   }
 
   /* ---------- widok roczny ---------- */

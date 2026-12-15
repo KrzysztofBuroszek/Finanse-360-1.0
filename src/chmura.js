@@ -20,6 +20,7 @@
   var fb = null;          /* załadowane moduły Firebase */
   var uzytkownik = null;
   var zajety = false;
+  var problem = false;
   var komunikat = "";
   var panel = null;
   var otwarty = false;
@@ -126,6 +127,7 @@
     if (!fb || !uzytkownik || zajety) { return Promise.resolve(); }
     zajety = true;
     return fb.f.getDoc(dok()).then(function (snap) {
+      problem = false;
       var lokalne = migawka();
       var sync = lget(K_SYNC);
       if (!snap.exists()) {
@@ -146,7 +148,7 @@
         return null;
       }
       return wyslij().then(function () { ustaw("Dane z tego urządzenia wysłane do chmury."); });
-    }).catch(function (e) { ustaw(blad(e)); }).then(function () { zajety = false; });
+    }).catch(function (e) { problem = true; ustaw(blad(e)); }).then(function () { zajety = false; rysuj(); });
   }
 
   function zaloguj(email, haslo) {
@@ -154,7 +156,7 @@
     ustaw("Logowanie…");
     laduj().then(function () {
       return fb.a.signInWithEmailAndPassword(fb.auth, email, haslo);
-    }).catch(function (e) { ustaw(fb ? blad(e) : "Nie można połączyć z Firebase (brak internetu?)."); });
+    }).catch(function (e) { problem = true; ustaw(fb ? blad(e) : "Nie można połączyć z Firebase (brak internetu?)."); });
   }
 
   function wyloguj() {
@@ -178,6 +180,20 @@
     return e;
   }
 
+  /* zielona dioda: zalogowano, brak błędu i brak niewysłanych zmian */
+  function stanOk() { return !!uzytkownik && !problem && !brudne(); }
+
+  function odswiezDiode() {
+    var dd = document.getElementById("chmura-dioda");
+    if (!dd) { return; }
+    var ok = stanOk();
+    dd.className = "dioda" + (ok ? " ok" : "");
+    dd.title = ok ? "Dane zsynchronizowane z chmurą" : "Brak synchronizacji z chmurą";
+    dd.setAttribute("aria-label", dd.title);
+    var st = document.getElementById("chmura-stan");
+    if (st) { st.textContent = uzytkownik ? (ok ? "zsynchronizowano" : (problem ? "problem" : "oczekuje")) : "plik"; }
+  }
+
   function rysuj() {
     if (!panel) { return; }
     /* nie przerysowuj, gdy użytkownik pisze w polu */
@@ -190,8 +206,11 @@
     if (otwarty) { d.open = true; }
     d.addEventListener("toggle", function () { otwarty = d.open; });
     d.appendChild(el("summary", null, [
-      el("span", { class: "kat-nazwa", text: "Kopia danych i chmura" }),
-      el("span", { class: "kat-suma", id: "chmura-stan", text: uzytkownik ? "zalogowano" : "plik" })
+      el("span", { class: "kat-nazwa" }, [
+        el("span", { class: "dioda" + (stanOk() ? " ok" : ""), id: "chmura-dioda", title: stanOk() ? "Dane zsynchronizowane z chmurą" : "Brak synchronizacji z chmurą", role: "img", "aria-label": stanOk() ? "Dane zsynchronizowane z chmurą" : "Brak synchronizacji z chmurą" }),
+        document.createTextNode("Kopia danych i chmura")
+      ]),
+      el("span", { class: "kat-suma", id: "chmura-stan", text: uzytkownik ? (stanOk() ? "zsynchronizowano" : (problem ? "problem" : "oczekuje")) : "plik" })
     ]));
     var t = el("div", { class: "kat-tresc" });
     t.appendChild(el("p", { class: "notka", text: "Dane są w pamięci tego urządzenia. Plik kopii zapisuje wszystko, co masz w aplikacji; chmura (Firebase) synchronizuje iPhone i iPad." }));
@@ -226,7 +245,7 @@
     rysuj();
     /* wcześniejsze logowanie zostaje pamiętane przez Firebase; ładujemy SDK tylko gdy wiemy, że było logowanie */
     if (lget(K_SYNC) !== null) { laduj().catch(function () { /* brak internetu: aplikacja działa dalej */ }); }
-    window.setInterval(function () { if (uzytkownik && !zajety && brudne()) { uzgodnij(); } }, 5000);
+    window.setInterval(function () { if (uzytkownik && !zajety && brudne()) { uzgodnij(); } odswiezDiode(); }, 3000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden && uzytkownik) { uzgodnij(); } });
   }
 

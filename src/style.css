@@ -1,5 +1,5 @@
 :root{
-  --bg:#ffffff; --tekst:#2b3340; --cichy:#8a93a2; --linia:#e8ebf0; --tlo-karty:#f7f8fa;
+  --bg:#eef1f5; --tekst:#2b3340; --cichy:#8a93a2; --linia:#dde2e9; --tlo-karty:#f7f8fa;
   --akcent:#5b7fa6; --akcent-tlo:#eaf0f7; --ostrzez:#b4655f; --ostrzez-tlo:#f8ecea; --ok:#6f9a82;
 }
 *{box-sizing:border-box}
@@ -126,3 +126,7 @@ details.kategoria[open] summary::after{transform:rotate(90deg)}
 .tabela-roku td.minus,.tabela-roku tr.t-niedobor td{color:var(--ostrzez)}
 .nazwa-zrodla{width:100%;border:0;border-bottom:1px dashed var(--linia);font:inherit;font-size:17px;font-weight:600;padding:4px 0;margin-bottom:8px;background:transparent;color:var(--tekst)}
 .pozyczka-wybor{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--cichy);margin-bottom:6px}
+
+.dioda{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;vertical-align:middle;background:#c9534b;box-shadow:0 0 0 3px rgba(201,83,75,.18)}
+.dioda.ok{background:#3fa56b;box-shadow:0 0 0 3px rgba(63,165,107,.2)}
+.nazwa-pozycji{flex:1;border:0;border-bottom:1px dashed var(--linia);border-radius:0;background:transparent;padding:6px 0}
