@@ -123,3 +123,4 @@ details.kategoria[open] summary::after{transform:rotate(90deg)}
 .tabela-roku td.zaplacone{color:var(--ok)}
 .tabela-roku td.do-zaplaty{color:var(--tekst)}
 .tabela-roku td.prognoza{font-style:italic}
+.tabela-roku td.minus,.tabela-roku tr.t-niedobor td{color:var(--ostrzez)}

@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  var tabelaRoku = window.F360.tabela;
 
   var KLUCZ = "f360_pojazdy_v1";
   var MIESIACE = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
@@ -534,7 +535,23 @@
         ]));
       })(m);
     }
+    siatka.className += " tylko-waski";
     kont.appendChild(siatka);
+    var wiersze = [];
+    var razemP = []; for (var a = 0; a < 12; a++) { razemP.push(0); }
+    stan.rodzaje.forEach(function (rd) {
+      var v = []; for (var b = 0; b < 12; b++) { var s2 = suma(wydatkiPojazdu(poj, y, b, rd.id)); v.push(s2); razemP[b] += s2; }
+      wiersze.push({ nazwa: rd.nazwa, wart: v, wciecie: true, klasa: "t-poz" });
+    });
+    if (poj.leasing) {
+      var lv = []; for (var c = 0; c < 12; c++) { var l = leasing(poj, y, c); lv.push(l); razemP[c] += l; }
+      wiersze.push({ nazwa: "Rata leasingu (Wydatki stałe)", wart: lv, wciecie: true, klasa: "t-poz" });
+    }
+    wiersze.push({ nazwa: "Razem " + poj.nazwa + (poj.leasing ? " (z leasingiem)" : ""), wart: razemP, klasa: "t-wynik" });
+    var tab = tabelaRoku(wiersze, function (m2) { ui.miesiac = m2; ui.widok = "miesiac"; przerysuj(); });
+    tab.className += " tylko-szeroki";
+    kont.appendChild(tab);
+    
 
     var rodz = el("div", { class: "karta" }, [el("h2", { text: "Rodzaje kosztów w roku" })]);
     stan.rodzaje.forEach(function (r) {

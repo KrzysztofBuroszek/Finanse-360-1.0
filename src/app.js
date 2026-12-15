@@ -2,8 +2,8 @@
   "use strict";
 
   /* Numer wersji: 0.<etap>.<kolejna paczka>. Zwiększany z każdą paczką z kodem. */
-  var WERSJA = "0.7.2";
-  var DATA_WERSJI = "14.12.2026";
+  var WERSJA = "0.7.3";
+  var DATA_WERSJI = "15.12.2026";
 
   var KLUCZ_OKNA = "f360_okno";
   var OKNA = [

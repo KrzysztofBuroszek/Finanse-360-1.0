@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  var tabelaRoku = window.F360.tabela;
 
   var KLUCZ = "f360_inwestycje_v1";
   var MIESIACE = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
@@ -397,7 +398,20 @@
         ]));
       })(m);
     }
+    siatka.className += " tylko-waski";
     kont.appendChild(siatka);
+    var wiersze = [];
+    var razemI = []; var planI = []; for (var a = 0; a < 12; a++) { razemI.push(0); planI.push(0); }
+    stan.instrumenty.forEach(function (ins) {
+      var v = []; for (var b = 0; b < 12; b++) { var s2 = suma(zakupyInstr(ins, y, b)); v.push(s2); razemI[b] += s2; planI[b] += planMies(ins, y, b); }
+      wiersze.push({ nazwa: ins.nazwa, wart: v, wciecie: true, klasa: "t-poz" });
+    });
+    wiersze.push({ nazwa: "Zainwestowano razem", wart: razemI, klasa: "t-wynik" });
+    wiersze.push({ nazwa: "Plan", wart: planI, klasa: "t-kat" });
+    var tab = tabelaRoku(wiersze, function (m2) { ui.miesiac = m2; ui.widok = "miesiac"; przerysuj(); });
+    tab.className += " tylko-szeroki";
+    kont.appendChild(tab);
+    
 
     var karta = el("div", { class: "karta" }, [el("h2", { text: "Instrumenty w roku" })]);
     stan.instrumenty.forEach(function (i) {

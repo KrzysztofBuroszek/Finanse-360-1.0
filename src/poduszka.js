@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  var tabelaRoku = window.F360.tabela;
 
   var KLUCZ = "f360_poduszka_v1";
   var MIESIACE = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
@@ -207,7 +208,24 @@
         ]));
       })(i);
     }
+    s.className += " tylko-waski";
     k.appendChild(s);
+    var plV = []; var wpV = []; var wyV = []; var saV = []; var kon = [];
+    for (var j = 0; j < 12; j++) {
+      plV.push(planMies(y, j)); wpV.push(wplatyMies(y, j)); wyV.push(wyplatyMies(y, j));
+      var granica = y + "-" + (j < 9 ? "0" : "") + (j + 1) + "-31";
+      var sa = stan.saldo0 || 0;
+      stan.ruchy.forEach(function (r) { if (r.data <= granica) { sa += r.typ === "wplata" ? r.kwota : -r.kwota; } });
+      saV.push(zaokragl(sa));
+    }
+    var tab = tabelaRoku([
+      { nazwa: "Plan wpłaty", wart: plV, klasa: "t-kat" },
+      { nazwa: "Wpłacono", wart: wpV, klasa: "t-kat" },
+      { nazwa: "Wypłacono", wart: wyV, klasa: "t-kat" },
+      { nazwa: "Uzbierano na koniec miesiąca", wart: saV, klasa: "t-wynik", bezSumy: true, koniec: saV[11] }
+    ], function (m2) { ui.miesiac = m2; ui.widok = "miesiac"; przerysuj(); });
+    tab.className += " tylko-szeroki";
+    k.appendChild(tab);
     return k;
   }
 

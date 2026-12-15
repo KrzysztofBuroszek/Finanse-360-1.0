@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  var tabelaRoku = window.F360.tabela;
 
   /* ---------- kalkulator wpłat ---------- */
   /* Czysty kalkulator wpłat (bez DOM). Używany przez okno Zaplanowane i testowany osobno.
@@ -616,7 +617,29 @@
         ]));
       })(m);
     }
+    siatka.className += " tylko-waski";
     kont.appendChild(siatka);
+    var wiersze = [];
+    var pocz = []; var wpl = []; var wyd = []; var kor = []; var kon = []; var kom = [];
+    for (var a = 0; a < 12; a++) {
+      pocz.push(poprzednieSaldo(o, a)); wpl.push(o.wplata[a]); wyd.push(o.e[a]); kor.push(o.c[a]); kon.push(o.saldo[a]);
+      kom.push(o.status[a].typ === "niedobor" ? "minus" : "");
+    }
+    wiersze.push({ nazwa: "Saldo na początku", wart: pocz, klasa: "t-kat", bezSumy: true, koniec: o.S0 });
+    wiersze.push({ nazwa: "Wpłata", wart: wpl, klasa: "t-kat" });
+    wiersze.push({ nazwa: "Wydatki", wart: wyd, klasa: "t-kat" });
+    stan.wydatki.forEach(function (w) {
+      if (w.archiwum) { return; }
+      var v = []; for (var b = 0; b < 12; b++) { v.push(0); }
+      w.wyst.forEach(function (x) { if (x.rok === y) { v[x.m] += x.wyk !== null ? x.wyk : x.kwota; } });
+      wiersze.push({ nazwa: w.nazwa, wart: v, wciecie: true, klasa: "t-poz" });
+    });
+    wiersze.push({ nazwa: "Korekty", wart: kor, klasa: "t-kat" });
+    wiersze.push({ nazwa: "Saldo na końcu", wart: kon, klasa: "t-wynik", komorki: kom, bezSumy: true, koniec: o.saldo[11] });
+    var tab = tabelaRoku(wiersze, function (m2) { ui.miesiac = m2; ui.widok = "miesiac"; przerysuj(); });
+    tab.className += " tylko-szeroki";
+    kont.appendChild(tab);
+    
     return kont;
   }
 

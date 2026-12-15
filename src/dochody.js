@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  var tabelaRoku = window.F360.tabela;
 
   var KLUCZ = "f360_dochody_v1";
   var MIESIACE = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
@@ -275,7 +276,31 @@
         ]));
       })(m);
     }
+    siatka.className += " tylko-waski";
     kont.appendChild(siatka);
+    var wiersze = [];
+    stan.zrodla.forEach(function (z) {
+      var w = []; for (var a = 0; a < 12; a++) { w.push(dochodZrodla(r, z.id, a)); }
+      wiersze.push({ nazwa: z.nazwa, wart: w, wciecie: true, klasa: "t-poz" });
+    });
+    var jedn = []; var razem = []; var przezn = []; var niedob = [];
+    for (var b = 0; b < 12; b++) {
+      var js = 0; r.jedn[b].forEach(function (x) { js += x.kwota; });
+      jedn.push(js); razem.push(dochodMiesiaca(r, b)); przezn.push(sumaPrzeznaczen(r, b));
+      niedob.push(Math.max(0, sumaPrzeznaczen(r, b) - dochodMiesiaca(r, b)));
+    }
+    wiersze.push({ nazwa: "Dochody jednorazowe", wart: jedn, wciecie: true, klasa: "t-poz" });
+    wiersze.push({ nazwa: "Dochód razem", wart: razem, klasa: "t-wynik" });
+    PRZEZNACZENIA.forEach(function (p) {
+      var w = []; for (var c = 0; c < 12; c++) { w.push(r.przezn[c][p[0]] || 0); }
+      wiersze.push({ nazwa: p[1], wart: w, wciecie: true, klasa: "t-poz" });
+    });
+    wiersze.push({ nazwa: "Suma przeznaczeń", wart: przezn, klasa: "t-kat" });
+    wiersze.push({ nazwa: "Niedobór", wart: niedob, klasa: "t-niedobor", komorki: niedob.map(function (v) { return v > 0.004 ? "minus" : ""; }) });
+    var tab = tabelaRoku(wiersze, function (m2) { ui.miesiac = m2; ui.widok = "miesiac"; przerysuj(); });
+    tab.className += " tylko-szeroki";
+    kont.appendChild(tab);
+    
     return kont;
   }
 
