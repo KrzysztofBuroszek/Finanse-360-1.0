@@ -125,6 +125,42 @@
     return k;
   }
 
+
+  /* Tabela roku dla szerokich ekranów (iPad): pierwsza kolumna nazwy, 12 miesięcy, suma roku. */
+  var KROTKIE = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
+  function tabelaRoku(wiersze, naMiesiac) {
+    var t = el("table", { class: "tabela-roku" });
+    var h = el("tr");
+    h.appendChild(el("th", { class: "nz", text: "" }));
+    for (var m = 0; m < 12; m++) {
+      (function (m) { h.appendChild(el("th", null, [el("button", { class: "mies-gl", "data-miesiac": String(m), text: KROTKIE[m], onclick: function () { naMiesiac(m); } })])); })(m);
+    }
+    h.appendChild(el("th", { text: "Rok" }));
+    t.appendChild(el("thead", null, [h]));
+    var b = el("tbody");
+    wiersze.forEach(function (w) {
+      var tr = el("tr", { class: (w.klasa || "") + (w.wciecie ? " wciete" : "") });
+      tr.appendChild(el("td", { class: "nz", text: w.nazwa }));
+      var suma = 0;
+      for (var m = 0; m < 12; m++) {
+        var v = w.wart[m];
+        suma += v;
+        var td = el("td", { class: (v < 0 ? "minus " : "") + (v === 0 ? "zero " : "") + (w.komorki && w.komorki[m] ? w.komorki[m] : ""), text: v === 0 ? "–" : tys(v, w.znak) });
+        tr.appendChild(td);
+      }
+      tr.appendChild(el("td", { class: "rok-suma", text: tys(zaokragl2(suma), w.znak) }));
+      b.appendChild(tr);
+    });
+    t.appendChild(b);
+    return el("div", { class: "tabela-roku-opak" }, [t]);
+  }
+  function zaokragl2(n) { return Math.round(n * 100) / 100; }
+  function tys(n, znakiem) {
+    var r = Math.round(n);
+    var s = Math.abs(r).toLocaleString("pl-PL");
+    return znakiem ? (r > 0 ? "+" : r < 0 ? "−" : "") + s : (r < 0 ? "−" : "") + s;
+  }
+
   function widokRoku() {
     var y = ui.rok;
     var kont = el("div");
@@ -147,9 +183,29 @@
         ]));
       })(m);
     }
+    siatka.className += " tylko-waski";
     kont.appendChild(siatka);
-    kont.appendChild(listaKart("Wydatki stałe wg kategorii", r.kolejnoscKat, r.kategorie, "kat-roku"));
-    kont.appendChild(listaKart("Koszty pojazdu wg pojazdu", r.kolejnoscPoj, r.pojazdyLista, "poj-roku"));
+    var wiersze = [];
+    function w(nazwa, pole, klasa) { wiersze.push({ nazwa: nazwa, wart: r.miesiace.map(function (d) { return d[pole]; }), klasa: klasa }); }
+    w("Dochody", "dochod", "t-dochod");
+    w("Wydatki stałe", "stale", "t-stale");
+    r.kolejnoscKat.forEach(function (n) {
+      wiersze.push({ nazwa: n, wciecie: true, klasa: "t-kat", wart: r.miesiace.map(function (d) { var x = d.kategorie.filter(function (k) { return k.nazwa === n; })[0]; return x ? x.suma : 0; }) });
+    });
+    w("Wpłaty na Wydatki zaplanowane", "zaplanowane", "t-zapl");
+    w("Inwestycje", "inwestycje", "t-inw");
+    w("Poduszka bezpieczeństwa", "poduszka", "t-pod");
+    w("Koszty pojazdu", "pojazdy", "t-poj");
+    r.kolejnoscPoj.forEach(function (n) {
+      wiersze.push({ nazwa: n, wciecie: true, klasa: "t-pojazd", wart: r.miesiace.map(function (d) { var x = d.listaPojazdow.filter(function (k) { return k.nazwa === n; })[0]; return x ? x.suma : 0; }) });
+    });
+    wiersze.push({ nazwa: "Wynik", wart: r.miesiace.map(function (d) { return d.wynik; }), klasa: "t-wynik", znak: true, komorki: r.miesiace.map(function (d) { return d.prognoza ? "prognoza" : ""; }) });
+    var tab = tabelaRoku(wiersze, function (m) { ui.miesiac = m; ui.widok = "miesiac"; przerysuj(); });
+    tab.className += " tylko-szeroki";
+    kont.appendChild(tab);
+    var l1 = listaKart("Wydatki stałe wg kategorii", r.kolejnoscKat, r.kategorie, "kat-roku"); l1.className += " tylko-waski";
+    var l2 = listaKart("Koszty pojazdu wg pojazdu", r.kolejnoscPoj, r.pojazdyLista, "poj-roku"); l2.className += " tylko-waski";
+    kont.appendChild(l1); kont.appendChild(l2);
     return kont;
   }
 

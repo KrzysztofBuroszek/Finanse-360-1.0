@@ -97,3 +97,29 @@ details.kategoria[open] summary::after{transform:rotate(90deg)}
 .plan-wiersz .wiersz{border-bottom:0;padding:6px 0}
 .zakladki button{white-space:nowrap;font-size:14px;padding:9px 4px}
 .chmura{max-width:560px;margin:0 auto;padding:0 0 24px}
+
+/* Widok roku jako tabela (iPad i szerokie ekrany) */
+.tylko-szeroki{display:none}
+@media (min-width:900px){
+  #app:has(.tabela-roku-opak){max-width:1280px}
+  body:has(.tabela-roku-opak) .chmura{max-width:1280px}
+  .tylko-szeroki{display:block}
+  .tylko-waski{display:none!important}
+}
+.tabela-roku-opak{overflow-x:auto;margin-bottom:14px;border:1px solid var(--linia);border-radius:16px;background:#fff}
+.tabela-roku{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.tabela-roku th,.tabela-roku td{padding:7px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--linia)}
+.tabela-roku th{font-weight:600;color:var(--cichy);background:var(--tlo-karty);position:sticky;top:0}
+.tabela-roku .nz{text-align:left;position:sticky;left:0;background:#fff;min-width:200px;font-weight:500}
+.tabela-roku th.nz{background:var(--tlo-karty)}
+.tabela-roku .mies-gl{border:0;background:transparent;font:inherit;font-weight:600;color:var(--akcent);cursor:pointer;padding:0}
+.tabela-roku td.rok-suma{font-weight:600;background:var(--tlo-karty)}
+.tabela-roku td.zero{color:#c3c9d3}
+.tabela-roku td.minus{color:var(--ostrzez)}
+.tabela-roku tr.wciete .nz{padding-left:24px;color:var(--cichy);font-weight:400}
+.tabela-roku tr.t-kat td,.tabela-roku tr.t-stale td,.tabela-roku tr.t-poj td{font-weight:600}
+.tabela-roku tr.t-wynik td{font-weight:700;border-top:2px solid var(--linia);background:var(--tlo-karty)}
+.tabela-roku tr.t-wynik .nz{background:var(--tlo-karty)}
+.tabela-roku td.zaplacone{color:var(--ok)}
+.tabela-roku td.do-zaplaty{color:var(--tekst)}
+.tabela-roku td.prognoza{font-style:italic}

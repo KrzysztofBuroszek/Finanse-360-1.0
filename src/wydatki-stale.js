@@ -425,6 +425,42 @@
 
   /* ---------- widok roczny ---------- */
 
+
+  /* Tabela roku dla szerokich ekranów (iPad): pierwsza kolumna nazwy, 12 miesięcy, suma roku. */
+  var KROTKIE = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
+  function tabelaRoku(wiersze, naMiesiac) {
+    var t = el("table", { class: "tabela-roku" });
+    var h = el("tr");
+    h.appendChild(el("th", { class: "nz", text: "" }));
+    for (var m = 0; m < 12; m++) {
+      (function (m) { h.appendChild(el("th", null, [el("button", { class: "mies-gl", "data-miesiac": String(m), text: KROTKIE[m], onclick: function () { naMiesiac(m); } })])); })(m);
+    }
+    h.appendChild(el("th", { text: "Rok" }));
+    t.appendChild(el("thead", null, [h]));
+    var b = el("tbody");
+    wiersze.forEach(function (w) {
+      var tr = el("tr", { class: (w.klasa || "") + (w.wciecie ? " wciete" : "") });
+      tr.appendChild(el("td", { class: "nz", text: w.nazwa }));
+      var suma = 0;
+      for (var m = 0; m < 12; m++) {
+        var v = w.wart[m];
+        suma += v;
+        var td = el("td", { class: (v < 0 ? "minus " : "") + (v === 0 ? "zero " : "") + (w.komorki && w.komorki[m] ? w.komorki[m] : ""), text: v === 0 ? "–" : tys(v, w.znak) });
+        tr.appendChild(td);
+      }
+      tr.appendChild(el("td", { class: "rok-suma", text: tys(zaokragl2(suma), w.znak) }));
+      b.appendChild(tr);
+    });
+    t.appendChild(b);
+    return el("div", { class: "tabela-roku-opak" }, [t]);
+  }
+  function zaokragl2(n) { return Math.round(n * 100) / 100; }
+  function tys(n, znakiem) {
+    var r = Math.round(n);
+    var s = Math.abs(r).toLocaleString("pl-PL");
+    return znakiem ? (r > 0 ? "+" : r < 0 ? "−" : "") + s : (r < 0 ? "−" : "") + s;
+  }
+
   function widokRoku() {
     var y = ui.rok;
     var kont = el("div");
@@ -452,7 +488,37 @@
         ]));
       })(m);
     }
+    siatka.className += " tylko-waski";
     kont.appendChild(siatka);
+    var wiersze = [];
+    var razem = [];
+    for (var mm = 0; mm < 12; mm++) { razem.push(0); }
+    stan.kategorie.forEach(function (k) {
+      var pozycje = stan.pozycje.filter(function (p) { return p.kat === k.id; });
+      var sumaKat = [];
+      var wierszePoz = [];
+      for (var c = 0; c < 12; c++) { sumaKat.push(0); }
+      pozycje.forEach(function (p) {
+        var wart = [];
+        var kom = [];
+        for (var c2 = 0; c2 < 12; c2++) {
+          if (!widoczna(p, y, c2)) { wart.push(0); kom.push(""); continue; }
+          var pl = plan(p, y, c2);
+          var z = zaplacone(p, y, c2);
+          wart.push(z !== null ? z : pl);
+          kom.push(z !== null ? "zaplacone" : (pl > 0 ? "do-zaplaty" : ""));
+          sumaKat[c2] += z !== null ? z : pl;
+        }
+        wierszePoz.push({ nazwa: p.nazwa, wart: wart, wciecie: true, klasa: "t-poz", komorki: kom });
+      });
+      for (var c3 = 0; c3 < 12; c3++) { razem[c3] += sumaKat[c3]; }
+      wiersze.push({ nazwa: k.nazwa, wart: sumaKat, klasa: "t-kat" });
+      wierszePoz.forEach(function (w) { wiersze.push(w); });
+    });
+    wiersze.push({ nazwa: "Razem", wart: razem, klasa: "t-wynik" });
+    var tab = tabelaRoku(wiersze, function (m2) { ui.miesiac = m2; ui.widok = "miesiac"; przerysuj(); });
+    tab.className += " tylko-szeroki";
+    kont.appendChild(tab);
     return kont;
   }
 
