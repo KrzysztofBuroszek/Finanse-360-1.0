@@ -4,10 +4,11 @@
 
   var KLUCZ = "f360_inwestycje_v1";
   var MIESIACE = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
+  var WLASCICIELE = ["Anna", "Krzysiek"];
   var POCZATKOWE = [["Złoto", "g"], ["Srebro", "g"], ["Obligacje", "szt."]];
 
   var teraz = new Date();
-  var ui = { widok: "miesiac", rok: teraz.getFullYear(), miesiac: teraz.getMonth(), otwarte: {}, formularz: null, edInstr: null, nowyInstr: false };
+  var ui = { widok: "miesiac", rok: teraz.getFullYear(), miesiac: teraz.getMonth(), otwarte: {}, formularz: null, edInstr: null, nowyInstr: false, ostatniWl: "Anna" };
   var stan = wczytaj();
   var kontener = null;
   var licznik = 0;
@@ -88,10 +89,15 @@
   }
 
   /* Portfel: wszystkie zakupy instrumentu (bez względu na rok). */
-  function portfel(ins) {
+  /* wl: undefined = wszyscy; "Anna"/"Krzysiek"; "" = zakupy bez przypisanego właściciela (sprzed wersji 0.7.7). */
+  function portfel(ins, wl) {
     var ilosc = 0;
     var wydano = 0;
-    stan.zakupy.forEach(function (w) { if (w.instr === ins.id) { ilosc += w.ilosc; wydano += w.kwota; } });
+    stan.zakupy.forEach(function (w) {
+      if (w.instr !== ins.id) { return; }
+      if (wl !== undefined && (w.wlasciciel || "") !== wl) { return; }
+      ilosc += w.ilosc; wydano += w.kwota;
+    });
     var wycena = ins.cena !== null && ins.cena !== undefined;
     var wartosc = wycena ? zaokragl(ilosc * ins.cena) : null;
     return {
@@ -238,6 +244,13 @@
       if ((w && w.instr === i.id) || (!w && domyslnyInstr === i.id)) { o.selected = true; }
       instr.appendChild(o);
     });
+    var wlasc = el("select", { "aria-label": "Właściciel (Anna / Krzysiek)", id: "zakup-wlasciciel" });
+    if (w && !w.wlasciciel) { wlasc.appendChild(el("option", { value: "", text: "Wybierz: Anna / Krzysiek", selected: "selected" })); }
+    WLASCICIELE.forEach(function (n) {
+      var o = el("option", { value: n, text: n });
+      if ((w && w.wlasciciel === n) || (!w && ui.ostatniWl === n)) { o.selected = true; }
+      wlasc.appendChild(o);
+    });
     var il = poleLiczby(w ? w.ilosc : null, "Ilość");
     var cena = poleLiczby(w && w.cena ? w.cena : null, "Cena za jednostkę");
     var kwota = poleLiczby(w ? w.kwota : null, "Kwota (zł)");
@@ -255,7 +268,7 @@
     var komunikat = el("p", { class: "notka" });
 
     return el("div", { class: "edytor", id: "formularz-zakupu" }, [
-      el("div", { class: "formularz" }, [data, instr, il, cena, kwota, notatka]),
+      el("div", { class: "formularz" }, [data, instr, wlasc, il, cena, kwota, notatka]),
       komunikat,
       el("div", { class: "pasek" }, [
         el("button", { class: "przycisk", text: w ? "Zapisz" : "Dodaj zakup", onclick: function () {
@@ -263,10 +276,11 @@
           var k = liczba(kwota.value);
           var c = liczba(cena.value);
           if (!data.value) { data.focus(); return; }
+          if (!wlasc.value) { wlasc.focus(); komunikat.textContent = "Wybierz, czyj to zakup: Anna czy Krzysiek."; return; }
           if (a === null || a <= 0) { il.focus(); komunikat.textContent = "Wpisz ilość większą od zera."; return; }
           if (k === null || k < 0) { kwota.focus(); komunikat.textContent = "Wpisz kwotę (albo cenę za jednostkę)."; return; }
           var rekord = w || { id: noweId("z") };
-          rekord.instr = instr.value; rekord.data = data.value; rekord.ilosc = a; rekord.cena = c; rekord.kwota = k; rekord.notatka = notatka.value.trim();
+          rekord.instr = instr.value; rekord.data = data.value; rekord.ilosc = a; rekord.cena = c; rekord.kwota = k; rekord.notatka = notatka.value.trim(); rekord.wlasciciel = wlasc.value; ui.ostatniWl = wlasc.value;
           if (!w) { stan.zakupy.push(rekord); }
           ui.rok = rokZakupu(rekord); ui.miesiac = miesiacZakupu(rekord);
           ui.otwarte[rekord.instr] = true;
@@ -343,7 +357,7 @@
 
     lista.forEach(function (w) {
       if (ui.formularz && ui.formularz.tryb === "edycja" && ui.formularz.id === w.id) { tresc.appendChild(formularzZakupu(w, null)); return; }
-      var opis = [ilosc(w.ilosc) + " " + ins.jedn];
+      var opis = [(w.wlasciciel || "bez właściciela"), ilosc(w.ilosc) + " " + ins.jedn];
       if (w.cena) { opis.push(w.cena.toLocaleString("pl-PL") + " zł/" + ins.jedn); }
       if (w.notatka) { opis.push(w.notatka); }
       tresc.appendChild(el("div", { class: "wiersz pozycja wpis" }, [
@@ -428,6 +442,12 @@
 
   /* ---------- portfel ---------- */
 
+  function bezWlasciciela() { return stan.zakupy.some(function (w) { return !w.wlasciciel; }); }
+
+  function listaWlascicieli() { return WLASCICIELE.concat(bezWlasciciela() ? [""] : []); }
+
+  function etykietaWl(wl) { return wl === "" ? "Bez przypisania" : wl; }
+
   function widokPortfela() {
     var kont = el("div");
     var wydanoRazem = 0;
@@ -452,6 +472,14 @@
         wiersz("Wartość", p.wycena ? zl(p.wartosc) : "—", "p-wartosc"),
         wiersz("Wynik", p.wycena ? znak(p.wynik) : "—", "p-wynik" + (p.wycena && p.wynik < 0 ? " przekroczono" : ""))
       ]);
+      listaWlascicieli().forEach(function (wl) {
+        var pw = portfel(ins, wl);
+        var opis = "wpłacono " + zl(pw.wydano) + (pw.wycena ? " · wartość " + zl(pw.wartosc) + " · wynik " + znak(pw.wynik) : "");
+        karta.appendChild(el("div", { class: "wiersz podwiersz wl-podwiersz", "data-wl": etykietaWl(wl) }, [
+          el("div", { class: "nazwa" }, [el("span", { text: etykietaWl(wl) }), el("small", { text: opis })]),
+          el("strong", { class: "p-wl-ilosc", text: ilosc(pw.ilosc) + " " + ins.jedn })
+        ]));
+      });
       bloki.push(karta);
     });
     wydanoRazem = zaokragl(wydanoRazem); wartoscRazem = zaokragl(wartoscRazem); wynikRazem = zaokragl(wynikRazem);
@@ -462,6 +490,24 @@
     ]);
     if (brakCeny) { razem.appendChild(el("p", { class: "notka", text: "Wartość i wynik nie obejmują instrumentów bez wpisanej aktualnej ceny." })); }
     kont.appendChild(razem);
+    listaWlascicieli().forEach(function (wl) {
+      var wyd = 0; var war = 0; var wyn = 0; var brak = false;
+      stan.instrumenty.forEach(function (ins) {
+        var pw = portfel(ins, wl);
+        wyd += pw.wydano;
+        if (pw.wycena) { war += pw.wartosc; wyn += pw.wynik; } else if (pw.ilosc > 0) { brak = true; }
+      });
+      wyd = zaokragl(wyd); war = zaokragl(war); wyn = zaokragl(wyn);
+      var kw = el("div", { class: "karta", "data-wl": etykietaWl(wl) }, [
+        el("h2", { text: etykietaWl(wl) }),
+        wiersz("Wpłacono razem", zl(wyd), "w-wydano"),
+        wiersz("Wartość portfela", zl(war), "w-wartosc"),
+        el("div", { class: "wynik" + (wyn < 0 ? " minus" : "") }, [el("span", { text: "Wynik" }), el("strong", { class: "w-wynik", text: znak(wyn) })])
+      ]);
+      if (brak) { kw.appendChild(el("p", { class: "notka", text: "Nie obejmuje instrumentów bez wpisanej aktualnej ceny." })); }
+      if (wl === "") { kw.appendChild(el("p", { class: "notka", text: "To zakupy sprzed podziału. Otwórz zakup (✎) i wybierz Annę albo Krzyśka." })); }
+      kont.appendChild(kw);
+    });
     bloki.forEach(function (b) { kont.appendChild(b); });
     return kont;
   }

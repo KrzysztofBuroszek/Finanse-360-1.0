@@ -2,8 +2,8 @@
   "use strict";
 
   /* Numer wersji: 0.<etap>.<kolejna paczka>. Zwiększany z każdą paczką z kodem. */
-  var WERSJA = "0.7.6";
-  var DATA_WERSJI = "15.12.2026";
+  var WERSJA = "0.7.7";
+  var DATA_WERSJI = "16.12.2026";
 
   var KLUCZ_OKNA = "f360_okno";
   var OKNA = [
@@ -52,6 +52,9 @@
       }));
     });
     app.appendChild(pasek);
+    /* Pasek jest jednowierszowy; gdy nie mieści się (wąski telefon), przewija się, a aktywne okno jest widoczne. */
+    var akt = pasek.querySelector("button.aktywne");
+    if (akt) { pasek.scrollLeft = Math.max(0, akt.offsetLeft - (pasek.clientWidth - akt.offsetWidth) / 2); }
     var tresc = el("div");
     app.appendChild(tresc);
     var modul = window.F360[{ "dochody": "dochody", "wydatki-stale": "wydatkiStale", "zaplanowane": "zaplanowane", "pojazdy": "pojazdy", "inwestycje": "inwestycje", "poduszka": "poduszka", "podsumowanie": "podsumowanie" }[aktywne]];

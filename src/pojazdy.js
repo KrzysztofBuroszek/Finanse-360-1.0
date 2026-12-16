@@ -9,7 +9,7 @@
   var teraz = new Date();
   var ui = {
     widok: "miesiac", rok: teraz.getFullYear(), miesiac: teraz.getMonth(), poj: null,
-    otwarte: {}, formularz: null, edRodzaj: null, nowyRodzaj: false, edPoj: null, nowyPoj: false
+    otwarte: {}, dziennikOtwarty: false, formularz: null, edRodzaj: null, nowyRodzaj: false, edPoj: null, nowyPoj: false
   };
   var stan = wczytaj();
   var kontener = null;
@@ -220,6 +220,52 @@
     }
     kontener.appendChild(zakladki());
     kontener.appendChild(ui.widok === "miesiac" ? widokMiesiaca(poj) : widokRoku(poj));
+    kontener.appendChild(dziennik(poj));
+  }
+
+  /* Dziennik pojazdu: cała historia wydatków pojazdu ze wszystkich lat, od najnowszych, razem z notatkami. */
+  function dziennik(poj) {
+    var wszystkie = stan.wydatki.filter(function (w) { return w.poj === poj.id; }).sort(function (a, b) {
+      return a.data < b.data ? 1 : (a.data > b.data ? -1 : 0);
+    });
+    var sp = spalanieTankowan(poj);
+    var d = el("details", { class: "kategoria", id: "dziennik-pojazdu" });
+    if (ui.dziennikOtwarty) { d.open = true; }
+    d.addEventListener("toggle", function () { ui.dziennikOtwarty = d.open; });
+    d.appendChild(el("summary", null, [
+      el("span", { class: "kat-nazwa", text: "Dziennik pojazdu – " + poj.nazwa }),
+      el("span", { class: "kat-suma", text: wszystkie.length + " " + (wszystkie.length === 1 ? "wpis" : "wpisów") })
+    ]));
+    var tresc = el("div", { class: "kat-tresc" });
+    if (!wszystkie.length) { tresc.appendChild(el("div", { class: "puste", text: "Brak wpisów." })); }
+    var rokBiezacy = null;
+    wszystkie.forEach(function (w) {
+      var rok = rokWydatku(w);
+      if (rok !== rokBiezacy) {
+        rokBiezacy = rok;
+        var sumaR = suma(wszystkie.filter(function (x) { return rokWydatku(x) === rok; }));
+        tresc.appendChild(el("div", { class: "dziennik-rok", text: rok + " · razem " + zl(sumaR) }));
+      }
+      var r = rodzajPoId(w.rodzaj);
+      var opis = [r ? r.nazwa : "Inne"];
+      if (r && r.paliwo) {
+        if (w.litry) { opis.push((Math.round(w.litry * 100) / 100).toLocaleString("pl-PL") + " l"); }
+        if (w.przebieg !== null && w.przebieg !== undefined) { opis.push(w.przebieg.toLocaleString("pl-PL") + " km"); }
+        if (sp[w.id]) { opis.push(l100(sp[w.id])); }
+      }
+      var nazwa = [el("span", { text: dataPl(w.data) }), el("small", { text: opis.join(" · ") })];
+      if (w.notatka) { nazwa.push(el("small", { class: "notatka-dziennika", text: w.notatka })); }
+      tresc.appendChild(el("div", { class: "wiersz pozycja wpis-dziennika" }, [
+        el("div", { class: "nazwa" }, nazwa),
+        el("strong", { text: zl(w.kwota) }),
+        el("button", { class: "usun", "aria-label": "Edytuj wydatek z " + dataPl(w.data), text: "✎", onclick: function () {
+          ui.rok = rokWydatku(w); ui.miesiac = miesiacWydatku(w); ui.widok = "miesiac";
+          ui.formularz = { tryb: "edycja", id: w.id }; ui.otwarte[w.rodzaj] = true; przerysuj();
+        } })
+      ]));
+    });
+    d.appendChild(tresc);
+    return d;
   }
 
   function wyborPojazdu() {

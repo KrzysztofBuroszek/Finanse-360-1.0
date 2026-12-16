@@ -130,3 +130,15 @@ details.kategoria[open] summary::after{transform:rotate(90deg)}
 .dioda{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;vertical-align:middle;background:#c9534b;box-shadow:0 0 0 3px rgba(201,83,75,.18)}
 .dioda.ok{background:#3fa56b;box-shadow:0 0 0 3px rgba(63,165,107,.2)}
 .nazwa-pozycji{flex:1;border:0;border-bottom:1px dashed var(--linia);border-radius:0;background:transparent;padding:6px 0}
+
+/* Pasek okien: zawsze jedna linia (0.7.7) */
+.okna{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;gap:0}
+.okna::-webkit-scrollbar{display:none}
+.okna button{flex:1 0 auto;white-space:nowrap;font-size:13px;padding:10px 7px}
+@media (min-width:760px){
+  #app:not(:has(.tabela-roku-opak)) .okna{margin-left:-80px;margin-right:-80px}
+  .okna button{font-size:15px;padding:12px 10px}
+}
+.dziennik-rok{font-size:13px;font-weight:600;color:var(--cichy);margin:12px 0 2px}
+.dziennik-rok:first-of-type{margin-top:0}
+.wl-podwiersz{padding-left:0}
