@@ -16,6 +16,15 @@
   var stan = wczytaj();
   var teraz = new Date();
   var ui = { widok: "miesiac", rok: teraz.getFullYear(), miesiac: teraz.getMonth() };
+  /* Widoki dozwolone w danym trybie nawigacji (Plan: tylko „Plan roku”; Real: Miesiąc i Rok). */
+  var WSZYSTKIE_WIDOKI = ["miesiac", "rok", "plan"];
+  var dozwolone = WSZYSTKIE_WIDOKI;
+  function ustawDozwolone(opcje) {
+    dozwolone = opcje && opcje.widoki ? opcje.widoki : WSZYSTKIE_WIDOKI;
+    if (dozwolone.indexOf(ui.widok) < 0) { ui.widok = dozwolone[0]; }
+  }
+  var NAZWY_WIDOKOW = { miesiac: "Miesiąc", rok: "Rok", plan: "Plan roku" };
+
   var kontener = null;
 
   /* ---------- dane ---------- */
@@ -130,7 +139,8 @@
   function przerysuj() {
     var app = kontener;
     app.innerHTML = "";
-    app.appendChild(zakladki());
+    var zak = zakladki();
+    if (zak) { app.appendChild(zak); }
     app.appendChild(ui.widok === "miesiac" ? widokMiesiaca() : ui.widok === "rok" ? widokRoku() : widokPlanu());
   }
 
@@ -142,7 +152,8 @@
         onclick: function () { ui.widok = klucz; przerysuj(); }
       });
     }
-    return el("div", { class: "zakladki" }, [przycisk("miesiac", "Miesiąc"), przycisk("rok", "Rok"), przycisk("plan", "Plan roku")]);
+    if (dozwolone.length < 2) { return null; }
+    return el("div", { class: "zakladki" }, dozwolone.map(function (k) { return przycisk(k, NAZWY_WIDOKOW[k]); }));
   }
 
   /* ---------- widok miesiąca ---------- */
@@ -428,5 +439,5 @@
     return typeof v === "number" ? v : null;
   }
 
-  window.F360.dochody = { montuj: function (k) { kontener = k; przerysuj(); }, podsumowanie: podsumowanie, limitZaplanowane: limitZaplanowane };
+  window.F360.dochody = { montuj: function (k, opcje) { kontener = k; ustawDozwolone(opcje); przerysuj(); }, podsumowanie: podsumowanie, limitZaplanowane: limitZaplanowane };
 })();

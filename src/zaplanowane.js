@@ -272,6 +272,15 @@
 
   /* ---------- szkielet ---------- */
 
+  var zewnetrznyTryb = false;
+
+  /* Przełączenie trybu: pierwszy widok trybu; w Plan od razu otwarty formularz nowego wydatku. */
+  function ustawTryb(t) {
+    ui.tryb = t; ui.widok = t === "plan" ? "dodaj" : "miesiac";
+    ui.formularz = t === "plan" ? { tryb: "nowy" } : null;
+    ui.inna = null; ui.korekta = false; ui.wartosciForm = null;
+  }
+
   function przerysuj() {
     kontener.innerHTML = "";
     kontener.appendChild(el("h1", { text: "Wydatki zaplanowane" }));
@@ -280,16 +289,18 @@
       real: { nazwa: "Real", widoki: [["miesiac", "Miesiąc"], ["archiwum", "Archiwum"], ["rok", "Rok"]] },
       plan: { nazwa: "Plan", widoki: [["dodaj", "Dodaj wydatek"], ["plan", "Plan roku"]] }
     };
-    var gora = el("div", { class: "zakladki tryby" });
-    ["real", "plan"].forEach(function (t) {
-      gora.appendChild(el("button", { class: ui.tryb === t ? "aktywna" : "", "data-tryb": t, text: TRYBY[t].nazwa, onclick: function () {
-        if (ui.tryb === t) { return; }
-        ui.tryb = t; ui.widok = TRYBY[t].widoki[0][0]; ui.formularz = null; ui.inna = null; ui.korekta = false; ui.wartosciForm = null;
-        if (ui.widok === "dodaj") { ui.formularz = { tryb: "nowy" }; }
-        przerysuj();
-      } }));
-    });
-    kontener.appendChild(gora);
+    /* Tryb (Real / Plan) wybiera górny pasek aplikacji; okno ma tylko własne zakładki widoków. */
+    if (!zewnetrznyTryb) {
+      var gora = el("div", { class: "zakladki tryby" });
+      ["real", "plan"].forEach(function (t) {
+        gora.appendChild(el("button", { class: ui.tryb === t ? "aktywna" : "", "data-tryb": t, text: TRYBY[t].nazwa, onclick: function () {
+          if (ui.tryb === t) { return; }
+          ustawTryb(t);
+          przerysuj();
+        } }));
+      });
+      kontener.appendChild(gora);
+    }
     var pasek = el("div", { class: "zakladki" });
     TRYBY[ui.tryb].widoki.forEach(function (w) {
       pasek.appendChild(el("button", { class: ui.widok === w[0] ? "aktywna" : "", "data-widok": w[0], text: w[1], onclick: function () {
@@ -743,7 +754,8 @@
         el("button", { class: "przycisk cichy", text: "Przywróć", "aria-label": "Przywróć " + w.nazwa, onclick: function () {
           var pierwsza = w.wyst.length ? w.wyst[0].kwota : null;
           ui.wartosciForm = { nazwa: w.nazwa, kwota: pierwsza, kat: w.kat, must: w.must, notatka: w.notatka, info: "Poprzednio: " + opis + ". Kwota nie zmienia się automatycznie." };
-          ui.tryb = "plan"; ui.widok = "dodaj"; ui.formularz = { tryb: "nowy" }; przerysuj();
+          ui.tryb = "plan"; ui.widok = "dodaj"; ui.formularz = { tryb: "nowy" };
+          if (zewnetrznyTryb && window.F360.przejdzDo) { window.F360.przejdzDo("zaplanowane", "plan"); } else { przerysuj(); }
         } }),
         el("button", { class: "usun", "aria-label": "Usuń z archiwum " + w.nazwa, text: "✕", onclick: function () {
           if (window.confirm("Usunąć „" + w.nazwa + "” z archiwum na stałe? Historia tego wydatku zniknie.")) { stan.wydatki = stan.wydatki.filter(function (x) { return x.id !== w.id; }); zapisz(); przerysuj(); }
@@ -756,7 +768,12 @@
 
   window.F360 = window.F360 || {};
   window.F360.zaplanowane = {
-    montuj: function (k) { kontener = k; przerysuj(); },
+    montuj: function (k, opcje) {
+      kontener = k;
+      zewnetrznyTryb = !!(opcje && opcje.tryb);
+      if (zewnetrznyTryb && opcje.tryb !== ui.tryb) { ustawTryb(opcje.tryb); }
+      przerysuj();
+    },
     _licz: liczWplaty,
     /* Wpłata obowiązująca w miesiącu. Tylko odczyt: dla roku bez żadnych danych zwraca 0 i niczego nie tworzy. */
     wplata: function (y, m) { return stan.lata[y] ? oblicz(y).wplata[m] : 0; }

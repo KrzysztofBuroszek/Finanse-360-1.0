@@ -144,3 +144,9 @@ details.kategoria[open] summary::after{transform:rotate(90deg)}
 .dziennik-rok:first-of-type{margin-top:0}
 .wl-podwiersz{padding-left:0}
 .formularz input:not([type=checkbox]),.formularz select{width:100%}
+
+/* Drugi poziom nawigacji (podokna) */
+.podokna{margin-top:-4px}
+.podokna button{font-size:13px;padding:8px 8px;color:var(--cichy)}
+.podokna button.aktywne{font-weight:600}
+.podokna + div h1{display:none}

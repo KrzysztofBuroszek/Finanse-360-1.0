@@ -423,6 +423,41 @@
     return el("div", { class: "karta" }, wiersze);
   }
 
+  /* Wydatki wszystkich pojazdów w roku (m = null: cały rok), dla jednego rodzaju lub (rodzajId = null) wszystkich. */
+  function wydatkiWszystkich(y, m, rodzajId) {
+    var wynik = [];
+    stan.pojazdy.forEach(function (p) { wynik = wynik.concat(wydatkiPojazdu(p, y, m, rodzajId)); });
+    return wynik.sort(function (a, b) { return a.data < b.data ? -1 : (a.data > b.data ? 1 : 0); });
+  }
+
+  /* Blok rodzaju kosztu dla widoku „Wszystkie” (miesiąc): suma, wpisy z nazwą pojazdu i notatką. */
+  function blokRodzajuWszystkie(r, y, m) {
+    var lista = wydatkiWszystkich(y, m, r.id);
+    var d = el("details", { class: "kategoria", "data-rodzaj": r.nazwa });
+    if (ui.otwarte[r.id]) { d.open = true; }
+    d.addEventListener("toggle", function () { ui.otwarte[r.id] = d.open; });
+    d.appendChild(el("summary", null, [el("span", { class: "kat-nazwa", text: r.nazwa }), el("span", { class: "kat-suma", text: zl(suma(lista)) })]));
+    var tresc = el("div", { class: "kat-tresc" });
+    if (r.paliwo && litrySuma(lista) > 0) {
+      tresc.appendChild(el("div", { class: "wiersz podwiersz" }, [el("div", { class: "nazwa", text: "W miesiącu: " + (Math.round(litrySuma(lista) * 100) / 100).toLocaleString("pl-PL") + " l" })]));
+    }
+    lista.forEach(function (w) {
+      var pj = pojazdPoId(w.poj);
+      var opis = [pj ? pj.nazwa : "?"];
+      if (w.notatka) { opis.push(w.notatka); }
+      tresc.appendChild(el("div", { class: "wiersz pozycja wpis" }, [
+        el("div", { class: "nazwa" }, [el("span", { text: dataPl(w.data) }), el("small", { text: opis.join(" — ") })]),
+        el("strong", { class: "wpis-kwota", text: zl(w.kwota) }),
+        el("button", { class: "usun", "aria-label": "Edytuj wydatek z " + dataPl(w.data), text: "✎", onclick: function () {
+          ui.poj = w.poj; ui.formularz = { tryb: "edycja", id: w.id }; ui.otwarte[r.id] = true; przerysuj();
+        } })
+      ]));
+    });
+    if (!lista.length) { tresc.appendChild(el("div", { class: "puste", text: "Brak wydatków w tym miesiącu." })); }
+    d.appendChild(tresc);
+    return d;
+  }
+
   function widokWszystkichMiesiac() {
     var y = ui.rok; var m = ui.miesiac;
     var kont = el("div");
@@ -430,6 +465,12 @@
       function () { if (ui.miesiac === 0) { ui.miesiac = 11; ui.rok--; } else { ui.miesiac--; } przerysuj(); },
       function () { if (ui.miesiac === 11) { ui.miesiac = 0; ui.rok++; } else { ui.miesiac++; } przerysuj(); }));
     kont.appendChild(kartaSum(y, m));
+    stan.rodzaje.forEach(function (r) { kont.appendChild(blokRodzajuWszystkie(r, y, m)); });
+    var lm = 0;
+    stan.pojazdy.forEach(function (p) { lm += leasing(p, y, m); });
+    if (lm > 0) {
+      kont.appendChild(el("div", { class: "karta" }, [el("div", { class: "wiersz" }, [el("div", { class: "nazwa", text: "Raty leasingu (z Wydatków stałych)" }), el("strong", { class: "s-leasing", text: zl(zaokragl(lm)) })])]));
+    }
     kont.appendChild(el("p", { class: "notka", text: "Wybierz pojazd powyżej, aby dodać lub edytować wydatki." }));
     return kont;
   }
@@ -462,6 +503,38 @@
     var tab = tabelaRoku(wiersze, function (m2) { ui.miesiac = m2; ui.widok = "miesiac"; przerysuj(); });
     tab.className += " tylko-szeroki";
     kont.appendChild(tab);
+
+    /* Podział na rodzaje kosztów: tabela (szeroki ekran) i karta z planem roku (suma planów pojazdów). */
+    var wiersze2 = [];
+    var razem2 = []; for (var a2 = 0; a2 < 12; a2++) { razem2.push(0); }
+    stan.rodzaje.forEach(function (rd) {
+      var v2 = []; for (var b2 = 0; b2 < 12; b2++) { var s3 = suma(wydatkiWszystkich(y, b2, rd.id)); v2.push(s3); razem2[b2] += s3; }
+      wiersze2.push({ nazwa: rd.nazwa, wart: v2, wciecie: true, klasa: "t-poz" });
+    });
+    var lv2 = []; var maLeasing = false;
+    for (var c2 = 0; c2 < 12; c2++) { var l2 = 0; stan.pojazdy.forEach(function (p) { l2 += leasing(p, y, c2); }); lv2.push(zaokragl(l2)); razem2[c2] += l2; if (l2 > 0) { maLeasing = true; } }
+    if (maLeasing) { wiersze2.push({ nazwa: "Raty leasingu (Wydatki stałe)", wart: lv2, wciecie: true, klasa: "t-poz" }); }
+    wiersze2.push({ nazwa: "Razem wszystkie pojazdy", wart: razem2.map(zaokragl), klasa: "t-wynik" });
+    var tab2 = tabelaRoku(wiersze2, function (m2) { ui.miesiac = m2; ui.widok = "miesiac"; przerysuj(); });
+    tab2.className += " tylko-szeroki";
+    kont.appendChild(el("h2", { class: "tylko-szeroki", text: "Według rodzaju kosztu" }));
+    kont.appendChild(tab2);
+
+    var rodz = el("div", { class: "karta" }, [el("h2", { text: "Rodzaje kosztów w roku" })]);
+    stan.rodzaje.forEach(function (r) {
+      var sr = suma(wydatkiWszystkich(y, null, r.id));
+      var pl = 0; stan.pojazdy.forEach(function (p) { pl += planRoku(p, r.id, y); });
+      pl = zaokragl(pl);
+      var przekroczone = pl > 0 && sr > pl;
+      rodz.appendChild(el("div", { class: "wiersz rodzaj-roku", "data-rodzaj": r.nazwa }, [
+        el("div", { class: "nazwa" }, [
+          el("span", { text: r.nazwa }),
+          pl > 0 ? el("small", { class: przekroczone ? "przekroczono" : "", text: "plan " + zl(pl) + (przekroczone ? " · przekroczono o " + zl(sr - pl) : "") }) : null
+        ]),
+        el("strong", { text: zl(sr) })
+      ]));
+    });
+    kont.appendChild(rodz);
     return kont;
   }
 
