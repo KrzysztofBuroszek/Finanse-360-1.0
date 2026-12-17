@@ -4,6 +4,7 @@
 
   var KLUCZ = "f360_pojazdy_v1";
   var MIESIACE = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
+  var WSZ = "wszystkie";
   var RODZAJE = ["OC/AC", "Paliwo", "Serwis", "Opony", "Koszt zakupu", "Dodatkowe wyposażenie", "Inne"];
 
   var teraz = new Date();
@@ -212,8 +213,16 @@
   function przerysuj() {
     kontener.innerHTML = "";
     kontener.appendChild(el("h1", { text: "Koszty pojazdu" }));
-    var poj = aktualnyPojazd();
+    var wszystkie = ui.poj === WSZ && stan.pojazdy.length > 1;
+    var poj = wszystkie ? null : aktualnyPojazd();
+    if (!wszystkie && ui.poj === WSZ) { ui.poj = poj ? poj.id : null; }
     kontener.appendChild(wyborPojazdu());
+    if (wszystkie) {
+      kontener.appendChild(zakladki());
+      kontener.appendChild(ui.widok === "miesiac" ? widokWszystkichMiesiac() : widokWszystkichRok());
+      kontener.appendChild(dziennik(null));
+      return;
+    }
     if (!poj) {
       kontener.appendChild(el("p", { class: "notka", text: "Brak pojazdów. Dodaj pojazd." }));
       return;
@@ -225,15 +234,19 @@
 
   /* Dziennik pojazdu: cała historia wydatków pojazdu ze wszystkich lat, od najnowszych, razem z notatkami. */
   function dziennik(poj) {
-    var wszystkie = stan.wydatki.filter(function (w) { return w.poj === poj.id; }).sort(function (a, b) {
+    var wszystkie = stan.wydatki.filter(function (w) { return poj ? w.poj === poj.id : pojazdPoId(w.poj) !== null; }).sort(function (a, b) {
       return a.data < b.data ? 1 : (a.data > b.data ? -1 : 0);
     });
-    var sp = spalanieTankowan(poj);
+    var sp = {};
+    (poj ? [poj] : stan.pojazdy).forEach(function (p) {
+      var m = spalanieTankowan(p);
+      Object.keys(m).forEach(function (k) { sp[k] = m[k]; });
+    });
     var d = el("details", { class: "kategoria", id: "dziennik-pojazdu" });
     if (ui.dziennikOtwarty) { d.open = true; }
     d.addEventListener("toggle", function () { ui.dziennikOtwarty = d.open; });
     d.appendChild(el("summary", null, [
-      el("span", { class: "kat-nazwa", text: "Dziennik pojazdu – " + poj.nazwa }),
+      el("span", { class: "kat-nazwa", text: poj ? "Dziennik pojazdu – " + poj.nazwa : "Dziennik pojazdów – wszystkie" }),
       el("span", { class: "kat-suma", text: wszystkie.length + " " + (wszystkie.length === 1 ? "wpis" : "wpisów") })
     ]));
     var tresc = el("div", { class: "kat-tresc" });
@@ -247,7 +260,9 @@
         tresc.appendChild(el("div", { class: "dziennik-rok", text: rok + " · razem " + zl(sumaR) }));
       }
       var r = rodzajPoId(w.rodzaj);
-      var opis = [r ? r.nazwa : "Inne"];
+      var opis = [];
+      if (!poj) { var pj = pojazdPoId(w.poj); opis.push(pj ? pj.nazwa : "?"); }
+      opis.push(r ? r.nazwa : "Inne");
       if (r && r.paliwo) {
         if (w.litry) { opis.push((Math.round(w.litry * 100) / 100).toLocaleString("pl-PL") + " l"); }
         if (w.przebieg !== null && w.przebieg !== undefined) { opis.push(w.przebieg.toLocaleString("pl-PL") + " km"); }
@@ -259,7 +274,7 @@
         el("div", { class: "nazwa" }, nazwa),
         el("strong", { text: zl(w.kwota) }),
         el("button", { class: "usun", "aria-label": "Edytuj wydatek z " + dataPl(w.data), text: "✎", onclick: function () {
-          ui.rok = rokWydatku(w); ui.miesiac = miesiacWydatku(w); ui.widok = "miesiac";
+          ui.poj = w.poj; ui.rok = rokWydatku(w); ui.miesiac = miesiacWydatku(w); ui.widok = "miesiac";
           ui.formularz = { tryb: "edycja", id: w.id }; ui.otwarte[w.rodzaj] = true; przerysuj();
         } })
       ]));
@@ -277,6 +292,12 @@
         onclick: function () { ui.poj = p.id; ui.formularz = null; przerysuj(); }
       }));
     });
+    if (stan.pojazdy.length > 1) {
+      pasek.appendChild(el("button", {
+        class: ui.poj === WSZ ? "aktywny" : "", "data-poj": "Wszystkie", id: "poj-wszystkie", text: "Wszystkie",
+        onclick: function () { ui.poj = WSZ; ui.formularz = null; przerysuj(); }
+      }));
+    }
     pasek.appendChild(el("button", { class: "dodaj", "aria-label": "Dodaj pojazd", text: "+", onclick: function () { ui.nowyPoj = true; przerysuj(); } }));
     kont.appendChild(pasek);
     if (ui.nowyPoj) { kont.appendChild(edytorPojazdu(null)); }
@@ -371,6 +392,77 @@
       ]),
       komunikat, pasek
     ]);
+  }
+
+  function pojazdPoId(id) {
+    for (var i = 0; i < stan.pojazdy.length; i++) { if (stan.pojazdy[i].id === id) { return stan.pojazdy[i]; } }
+    return null;
+  }
+
+  /* ---------- wszystkie pojazdy (sumy) ---------- */
+
+  /* Koszt pojazdu w miesiącu (m = null: cały rok): wydatki + rata leasingu z Wydatków stałych. */
+  function kosztPojazdu(p, y, m) {
+    var w = suma(wydatkiPojazdu(p, y, m, null));
+    var l = m === null ? leasingRoku(p, y) : leasing(p, y, m);
+    return { wydatki: w, leasing: l, razem: zaokragl(w + l) };
+  }
+
+  function kartaSum(y, m) {
+    var wiersze = [];
+    var razem = 0;
+    stan.pojazdy.forEach(function (p) {
+      var k = kosztPojazdu(p, y, m);
+      razem += k.razem;
+      wiersze.push(el("div", { class: "wiersz wiersz-poj", "data-poj": p.nazwa }, [
+        el("div", { class: "nazwa" }, [el("span", { text: p.nazwa }), k.leasing > 0 ? el("small", { text: "w tym leasing " + zl(k.leasing) }) : null]),
+        el("strong", { text: zl(k.razem) })
+      ]));
+    });
+    wiersze.push(el("div", { class: "wynik" }, [el("span", { text: "Razem wszystkie pojazdy" }), el("strong", { class: "w-razem", text: zl(razem) })]));
+    return el("div", { class: "karta" }, wiersze);
+  }
+
+  function widokWszystkichMiesiac() {
+    var y = ui.rok; var m = ui.miesiac;
+    var kont = el("div");
+    kont.appendChild(nawigacja(MIESIACE[m] + " " + y,
+      function () { if (ui.miesiac === 0) { ui.miesiac = 11; ui.rok--; } else { ui.miesiac--; } przerysuj(); },
+      function () { if (ui.miesiac === 11) { ui.miesiac = 0; ui.rok++; } else { ui.miesiac++; } przerysuj(); }));
+    kont.appendChild(kartaSum(y, m));
+    kont.appendChild(el("p", { class: "notka", text: "Wybierz pojazd powyżej, aby dodać lub edytować wydatki." }));
+    return kont;
+  }
+
+  function widokWszystkichRok() {
+    var y = ui.rok;
+    var kont = el("div");
+    kont.appendChild(nawigacja("Rok " + y, function () { ui.rok--; przerysuj(); }, function () { ui.rok++; przerysuj(); }));
+    kont.appendChild(kartaSum(y, null));
+    var siatka = el("div", { class: "kafelki" });
+    for (var m = 0; m < 12; m++) {
+      (function (m) {
+        var s = 0;
+        stan.pojazdy.forEach(function (p) { s += kosztPojazdu(p, y, m).razem; });
+        siatka.appendChild(el("button", { class: "kafelek", onclick: function () { ui.miesiac = m; ui.widok = "miesiac"; przerysuj(); } }, [
+          el("span", { class: "mies", text: MIESIACE[m] }),
+          el("span", { class: "kw", text: zl(s) })
+        ]));
+      })(m);
+    }
+    siatka.className += " tylko-waski";
+    kont.appendChild(siatka);
+    var wiersze = [];
+    var razem = []; for (var a = 0; a < 12; a++) { razem.push(0); }
+    stan.pojazdy.forEach(function (p) {
+      var v = []; for (var b = 0; b < 12; b++) { var k = kosztPojazdu(p, y, b).razem; v.push(k); razem[b] += k; }
+      wiersze.push({ nazwa: p.nazwa + (p.leasing ? " (z leasingiem)" : ""), wart: v, wciecie: true, klasa: "t-poz" });
+    });
+    wiersze.push({ nazwa: "Razem wszystkie pojazdy", wart: razem, klasa: "t-wynik" });
+    var tab = tabelaRoku(wiersze, function (m2) { ui.miesiac = m2; ui.widok = "miesiac"; przerysuj(); });
+    tab.className += " tylko-szeroki";
+    kont.appendChild(tab);
+    return kont;
   }
 
   /* ---------- formularz wydatku ---------- */

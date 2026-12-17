@@ -101,8 +101,6 @@ details.kategoria[open] summary::after{transform:rotate(90deg)}
 /* Widok roku jako tabela (iPad i szerokie ekrany) */
 .tylko-szeroki{display:none}
 @media (min-width:900px){
-  #app:has(.tabela-roku-opak){max-width:1280px}
-  body:has(.tabela-roku-opak) .chmura{max-width:1280px}
   .tylko-szeroki{display:block}
   .tylko-waski{display:none!important}
 }
@@ -135,10 +133,14 @@ details.kategoria[open] summary::after{transform:rotate(90deg)}
 .okna{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;gap:0}
 .okna::-webkit-scrollbar{display:none}
 .okna button{flex:1 0 auto;white-space:nowrap;font-size:13px;padding:10px 7px}
-@media (min-width:760px){
-  #app:not(:has(.tabela-roku-opak)) .okna{margin-left:-80px;margin-right:-80px}
+/* Jednakowa szerokość układu we wszystkich oknach i widokach na iPadzie (0.7.8) */
+@media (min-width:700px){
+  #app,.chmura{max-width:1280px}
   .okna button{font-size:15px;padding:12px 10px}
 }
+.zakladki.tryby{margin-bottom:8px}
+.zakladki.tryby button{font-weight:600;font-size:15px;letter-spacing:.03em;text-transform:uppercase}
 .dziennik-rok{font-size:13px;font-weight:600;color:var(--cichy);margin:12px 0 2px}
 .dziennik-rok:first-of-type{margin-top:0}
 .wl-podwiersz{padding-left:0}
+.formularz input:not([type=checkbox]),.formularz select{width:100%}

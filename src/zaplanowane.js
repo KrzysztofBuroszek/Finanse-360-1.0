@@ -95,7 +95,7 @@
   var MIESIACE = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
   var teraz = new Date();
   var ui = {
-    widok: "miesiac", rok: teraz.getFullYear(), miesiac: teraz.getMonth(),
+    tryb: "real", widok: "miesiac", rok: teraz.getFullYear(), miesiac: teraz.getMonth(),
     otwarte: {}, formularz: null, inna: null, korekta: false, nowaKat: false, wartosciForm: null
   };
   var stan = wczytaj();
@@ -275,14 +275,46 @@
   function przerysuj() {
     kontener.innerHTML = "";
     kontener.appendChild(el("h1", { text: "Wydatki zaplanowane" }));
-    var nazwy = { miesiac: "Miesiąc", rok: "Rok", plan: "Plan roku", archiwum: "Archiwum" };
+    /* Dwa poziomy: REAL (Miesiąc, Archiwum, Rok) i PLAN (Dodaj wydatek, Plan roku). */
+    var TRYBY = {
+      real: { nazwa: "Real", widoki: [["miesiac", "Miesiąc"], ["archiwum", "Archiwum"], ["rok", "Rok"]] },
+      plan: { nazwa: "Plan", widoki: [["dodaj", "Dodaj wydatek"], ["plan", "Plan roku"]] }
+    };
+    var gora = el("div", { class: "zakladki tryby" });
+    ["real", "plan"].forEach(function (t) {
+      gora.appendChild(el("button", { class: ui.tryb === t ? "aktywna" : "", "data-tryb": t, text: TRYBY[t].nazwa, onclick: function () {
+        if (ui.tryb === t) { return; }
+        ui.tryb = t; ui.widok = TRYBY[t].widoki[0][0]; ui.formularz = null; ui.inna = null; ui.korekta = false; ui.wartosciForm = null;
+        if (ui.widok === "dodaj") { ui.formularz = { tryb: "nowy" }; }
+        przerysuj();
+      } }));
+    });
+    kontener.appendChild(gora);
     var pasek = el("div", { class: "zakladki" });
-    Object.keys(nazwy).forEach(function (k) {
-      pasek.appendChild(el("button", { class: ui.widok === k ? "aktywna" : "", "data-widok": k, text: nazwy[k], onclick: function () { ui.widok = k; ui.formularz = null; ui.inna = null; przerysuj(); } }));
+    TRYBY[ui.tryb].widoki.forEach(function (w) {
+      pasek.appendChild(el("button", { class: ui.widok === w[0] ? "aktywna" : "", "data-widok": w[0], text: w[1], onclick: function () {
+        ui.widok = w[0]; ui.formularz = w[0] === "dodaj" ? { tryb: "nowy" } : null; ui.inna = null; ui.korekta = false; ui.wartosciForm = null; przerysuj();
+      } }));
     });
     kontener.appendChild(pasek);
-    var widoki = { miesiac: widokMiesiaca, rok: widokRoku, plan: widokPlanu, archiwum: widokArchiwum };
+    var widoki = { miesiac: widokMiesiaca, rok: widokRoku, plan: widokPlanu, archiwum: widokArchiwum, dodaj: widokDodaj };
     kontener.appendChild(widoki[ui.widok]());
+  }
+
+  /* PLAN → Dodaj wydatek: formularz nowego wydatku (oraz korekta salda) dla wybranego roku. */
+  function widokDodaj() {
+    var kont = el("div");
+    kont.appendChild(nawigacja("Rok " + ui.rok, function () { ui.rok--; przerysuj(); }, function () { ui.rok++; przerysuj(); }));
+    if (ui.formularz && ui.formularz.tryb === "nowy") { kont.appendChild(formularzWydatku(null)); }
+    else {
+      kont.appendChild(el("p", { class: "notka", id: "dodano", text: ui.komunikatDodano || "Wydatek zapisany. Zobaczysz go w REAL → Miesiąc." }));
+    }
+    kont.appendChild(el("div", { class: "pasek" }, [
+      el("button", { class: "przycisk", id: "dodaj-wydatek", text: "+ Dodaj wydatek", onclick: function () { ui.formularz = { tryb: "nowy" }; ui.korekta = false; przerysuj(); } }),
+      el("button", { class: "przycisk cichy", id: "dodaj-korekte", text: "+ Korekta", onclick: function () { ui.korekta = true; przerysuj(); } })
+    ]));
+    if (ui.korekta) { kont.appendChild(formularzKorekty(ui.rok, ui.miesiac)); }
+    return kont;
   }
 
   function nawigacja(tytul, wstecz, dalej) {
@@ -376,13 +408,6 @@
 
     var zm = listaZmian(y, o);
     if (zm.length) { kont.appendChild(komunikatZmian(y, zm)); }
-
-    kont.appendChild(el("div", { class: "pasek" }, [
-      el("button", { class: "przycisk", id: "dodaj-wydatek", text: "+ Dodaj wydatek", onclick: function () { ui.formularz = { tryb: "nowy" }; przerysuj(); } }),
-      el("button", { class: "przycisk cichy", id: "dodaj-korekte", text: "+ Korekta", onclick: function () { ui.korekta = true; przerysuj(); } })
-    ]));
-    if (ui.formularz && ui.formularz.tryb === "nowy") { kont.appendChild(formularzWydatku(null)); }
-    if (ui.korekta) { kont.appendChild(formularzKorekty(y, m)); }
 
     var lista = wystapienia(y, m);
     var doWyk = lista.filter(function (x) { return x.o.wyk === null; });
@@ -483,13 +508,19 @@
   function formularzKorekty(y, m) {
     var kwota = poleKwoty(null, null, "Kwota korekty (+ lub −)");
     var notatka = poleTekstu("", "Notatka korekty");
+    var mies = el("select", { "aria-label": "Miesiąc korekty", id: "korekta-miesiac" });
+    MIESIACE.forEach(function (n, i) {
+      var op = el("option", { value: String(i), text: n });
+      if (i === m) { op.selected = true; }
+      mies.appendChild(op);
+    });
     return el("div", { class: "edytor", id: "formularz-korekty" }, [
-      el("div", { class: "formularz" }, [kwota, notatka]),
+      el("div", { class: "formularz" }, [mies, kwota, el("div", { class: "pelny" }, [notatka])]),
       el("div", { class: "pasek" }, [
         el("button", { class: "przycisk", text: "Dodaj korektę", onclick: function () {
           var v = liczba(kwota.value);
           if (v === null || v === 0) { kwota.focus(); return; }
-          rokDane(y).korekty.push({ id: noweId("k"), m: m, kwota: v, notatka: notatka.value.trim() });
+          rokDane(y).korekty.push({ id: noweId("k"), m: parseInt(mies.value, 10), kwota: v, notatka: notatka.value.trim() });
           ui.korekta = false; zapisz(); przerysuj();
         } }),
         el("button", { class: "przycisk cichy", text: "Anuluj", onclick: function () { ui.korekta = false; przerysuj(); } })
@@ -553,6 +584,7 @@
       });
       rekord.wyst = zostaje;
       ui.formularz = null; ui.wartosciForm = null; ui.nowaKat = false;
+      ui.komunikatDodano = "Zapisano „" + n + "”: " + zl(k) + ", " + mies.length + " " + (mies.length === 1 ? "miesiąc" : "mies.") + ". Zobaczysz go w REAL → Miesiąc.";
       zapisz(); przerysuj();
     } });
 
@@ -711,7 +743,7 @@
         el("button", { class: "przycisk cichy", text: "Przywróć", "aria-label": "Przywróć " + w.nazwa, onclick: function () {
           var pierwsza = w.wyst.length ? w.wyst[0].kwota : null;
           ui.wartosciForm = { nazwa: w.nazwa, kwota: pierwsza, kat: w.kat, must: w.must, notatka: w.notatka, info: "Poprzednio: " + opis + ". Kwota nie zmienia się automatycznie." };
-          ui.widok = "miesiac"; ui.formularz = { tryb: "nowy" }; przerysuj();
+          ui.tryb = "plan"; ui.widok = "dodaj"; ui.formularz = { tryb: "nowy" }; przerysuj();
         } }),
         el("button", { class: "usun", "aria-label": "Usuń z archiwum " + w.nazwa, text: "✕", onclick: function () {
           if (window.confirm("Usunąć „" + w.nazwa + "” z archiwum na stałe? Historia tego wydatku zniknie.")) { stan.wydatki = stan.wydatki.filter(function (x) { return x.id !== w.id; }); zapisz(); przerysuj(); }
