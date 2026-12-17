@@ -150,3 +150,5 @@ details.kategoria[open] summary::after{transform:rotate(90deg)}
 .podokna button{font-size:13px;padding:8px 8px;color:var(--cichy)}
 .podokna button.aktywne{font-weight:600}
 .podokna + div h1{display:none}
+textarea{font:inherit;color:var(--tekst);width:100%;border:1px solid var(--linia);border-radius:10px;padding:9px 10px;background:#fff;margin-bottom:4px;resize:vertical}
+textarea:focus{outline:2px solid var(--akcent-tlo);border-color:var(--akcent)}

@@ -96,7 +96,7 @@
   var teraz = new Date();
   var ui = {
     tryb: "real", widok: "miesiac", rok: teraz.getFullYear(), miesiac: teraz.getMonth(),
-    otwarte: {}, formularz: null, inna: null, korekta: false, nowaKat: false, wartosciForm: null
+    otwarte: {}, lista: { tekst: "", podglad: null, komunikat: "" }, formularz: null, inna: null, korekta: false, nowaKat: false, wartosciForm: null
   };
   var stan = wczytaj();
   var kontener = null;
@@ -287,7 +287,7 @@
     /* Dwa poziomy: REAL (Miesiąc, Archiwum, Rok) i PLAN (Dodaj wydatek, Plan roku). */
     var TRYBY = {
       real: { nazwa: "Real", widoki: [["miesiac", "Miesiąc"], ["archiwum", "Archiwum"], ["rok", "Rok"]] },
-      plan: { nazwa: "Plan", widoki: [["dodaj", "Dodaj wydatek"], ["plan", "Plan roku"]] }
+      plan: { nazwa: "Plan", widoki: [["dodaj", "Dodaj wydatek"], ["lista", "Z listy"], ["plan", "Plan roku"]] }
     };
     /* Tryb (Real / Plan) wybiera górny pasek aplikacji; okno ma tylko własne zakładki widoków. */
     if (!zewnetrznyTryb) {
@@ -308,7 +308,7 @@
       } }));
     });
     kontener.appendChild(pasek);
-    var widoki = { miesiac: widokMiesiaca, rok: widokRoku, plan: widokPlanu, archiwum: widokArchiwum, dodaj: widokDodaj };
+    var widoki = { miesiac: widokMiesiaca, rok: widokRoku, plan: widokPlanu, archiwum: widokArchiwum, dodaj: widokDodaj, lista: widokLista };
     kontener.appendChild(widoki[ui.widok]());
   }
 
@@ -326,6 +326,191 @@
     ]));
     if (ui.korekta) { kont.appendChild(formularzKorekty(ui.rok, ui.miesiac)); }
     return kont;
+  }
+
+  /* ---------- Plan → Z listy: wklejona lista „miesiąc; nazwa; kwota”, podgląd, dopisanie ---------- */
+  /* Funkcja tylko DOPISUJE nowe wydatki (nic nie zmienia i nie usuwa); najpierw podgląd, zapis dopiero po zatwierdzeniu. */
+
+  var FORMY_MIESIECY = [
+    ["styczen", "stycznia", "sty"], ["luty", "lutego", "lut"], ["marzec", "marca", "mar"], ["kwiecien", "kwietnia", "kwi"],
+    ["maj", "maja"], ["czerwiec", "czerwca", "cze"], ["lipiec", "lipca", "lip"], ["sierpien", "sierpnia", "sie"],
+    ["wrzesien", "wrzesnia", "wrz"], ["pazdziernik", "pazdziernika", "paz"], ["listopad", "listopada", "lis"], ["grudzien", "grudnia", "gru"]
+  ];
+
+  function bezOgonkow(t) {
+    return t.toLowerCase().replace(/ą/g, "a").replace(/ć/g, "c").replace(/ę/g, "e").replace(/ł/g, "l").replace(/ń/g, "n").replace(/ó/g, "o").replace(/ś/g, "s").replace(/[źż]/g, "z");
+  }
+
+  /* Miesiąc z nazwy (pełna, w dopełniaczu, skrót 3 litery, z kropką) lub numeru 1–12; -1 gdy nierozpoznany. */
+  function miesiacZTekstu(t) {
+    t = bezOgonkow(String(t).trim()).replace(/\.$/, "");
+    if (/^\d{1,2}$/.test(t)) { var n = parseInt(t, 10); return n >= 1 && n <= 12 ? n - 1 : -1; }
+    for (var i = 0; i < FORMY_MIESIECY.length; i++) { if (FORMY_MIESIECY[i].indexOf(t) >= 0) { return i; } }
+    return -1;
+  }
+
+  function kwotaZTekstu(t) {
+    var c = String(t).replace(/\s/g, "").replace(/zł$/i, "").replace(",", ".");
+    if (!/^\d+(\.\d+)?$/.test(c)) { return null; }
+    return parseFloat(c);
+  }
+
+  function kluczNazwy(n) { return n.trim().toLowerCase().replace(/\s+/g, " "); }
+
+  /* Parsuje tekst listy. Zwraca { grupy, bledy, duplikaty, pozycje }. */
+  function przetworzListe(tekst, y) {
+    var wynik = { grupy: [], bledy: [], duplikaty: [], pozycje: 0 };
+    var poKluczu = {};
+    String(tekst).split(/\r?\n/).forEach(function (linia, idx) {
+      if (!linia.trim()) { return; }
+      var nr = idx + 1;
+      var pola = linia.split(/;|\t/);
+      if (pola.length !== 3) { wynik.bledy.push("Linia " + nr + ": oczekiwane 3 pola (miesiąc; nazwa; kwota), jest " + pola.length + ": „" + linia.trim() + "”"); return; }
+      var m = miesiacZTekstu(pola[0]);
+      var nazwa = pola[1].trim().replace(/\s+/g, " ");
+      var k = kwotaZTekstu(pola[2]);
+      if (m < 0) { wynik.bledy.push("Linia " + nr + ": nie rozpoznano miesiąca „" + pola[0].trim() + "”"); return; }
+      if (!nazwa) { wynik.bledy.push("Linia " + nr + ": brak nazwy"); return; }
+      if (k === null) { wynik.bledy.push("Linia " + nr + ": niepoprawna kwota „" + pola[2].trim() + "”"); return; }
+      var kl = kluczNazwy(nazwa);
+      var g = poKluczu[kl];
+      if (!g) { g = { nazwa: nazwa, pozycje: [], kat: "inne", must: false, dodaj: true, pominiete: [] }; poKluczu[kl] = g; wynik.grupy.push(g); }
+      if (g.pozycje.some(function (o) { return o.m === m; }) || g.pominiete.some(function (o) { return o.m === m; })) {
+        wynik.bledy.push("Linia " + nr + ": powtórzony miesiąc „" + MIESIACE[m] + "” dla „" + nazwa + "”"); return;
+      }
+      var istnieje = stan.wydatki.some(function (w) {
+        return !w.archiwum && kluczNazwy(w.nazwa) === kl && w.wyst.some(function (o) { return o.rok === y && o.m === m && o.kwota === k; });
+      });
+      if (istnieje) { g.pominiete.push({ m: m, kwota: k }); wynik.duplikaty.push(nazwa + " – " + MIESIACE[m] + " " + zl(k)); return; }
+      g.pozycje.push({ m: m, kwota: k });
+      wynik.pozycje++;
+    });
+    wynik.grupy.forEach(function (g) {
+      g.pozycje.sort(function (a, b) { return a.m - b.m; });
+      if (!g.pozycje.length) { g.dodaj = false; }
+    });
+    return wynik;
+  }
+
+  function widokLista() {
+    var y = ui.rok;
+    var L = ui.lista;
+    var kont = el("div");
+    kont.appendChild(nawigacja("Rok " + y, function () { ui.rok--; L.podglad = null; przerysuj(); }, function () { ui.rok++; L.podglad = null; przerysuj(); }));
+    if (L.komunikat) { kont.appendChild(el("p", { class: "notka", id: "lista-komunikat", text: L.komunikat })); }
+    kont.appendChild(el("p", { class: "notka", text: "Wklej listę: jedna pozycja w linii, w formacie „miesiąc; nazwa; kwota”, np. „styczeń; Wakacje; 3000”. Miesiąc może być nazwą lub numerem 1–12. Wydatki zostaną dopisane do roku " + y + ". Istniejące wydatki nie są zmieniane." }));
+    var pole = el("textarea", { id: "lista-tekst", rows: "8", "aria-label": "Lista wydatków", placeholder: "styczeń; Wakacje; 3000\nmarzec; Ubezpieczenie domu; 1200,50" });
+    pole.value = L.tekst || "";
+    var podglad = el("div", { id: "podglad-listy" });
+    pole.addEventListener("input", function () {
+      L.tekst = pole.value;
+      if (L.podglad) { L.podglad = null; podglad.innerHTML = ""; podglad.appendChild(el("p", { class: "notka", text: "Tekst zmieniony. Kliknij „Podgląd”, aby zobaczyć aktualną listę." })); }
+    });
+    kont.appendChild(pole);
+    kont.appendChild(el("div", { class: "pasek" }, [
+      el("button", { class: "przycisk", id: "lista-podglad", text: "Podgląd", onclick: function () {
+        L.tekst = pole.value; L.komunikat = "";
+        L.podglad = przetworzListe(L.tekst, y);
+        L.podglad.rok = y;
+        rysujPodglad(podglad);
+      } }),
+      el("button", { class: "przycisk cichy", text: "Wyczyść", onclick: function () { L.tekst = ""; L.podglad = null; L.komunikat = ""; przerysuj(); } })
+    ]));
+    kont.appendChild(podglad);
+    if (L.podglad && L.podglad.rok === y) { rysujPodglad(podglad); } else { L.podglad = null; }
+    return kont;
+  }
+
+  function rysujPodglad(kont) {
+    var L = ui.lista; var P = L.podglad; var y = P.rok;
+    kont.innerHTML = "";
+    var doDodania = P.grupy.filter(function (g) { return g.dodaj && g.pozycje.length; });
+    var liczbaPozycji = 0; doDodania.forEach(function (g) { liczbaPozycji += g.pozycje.length; });
+    var podsum = "Rozpoznano " + P.pozycje + " " + (P.pozycje === 1 ? "pozycję" : "pozycji") + " w " + P.grupy.filter(function (g) { return g.pozycje.length; }).length + " wydatkach (rok " + y + ").";
+    if (P.duplikaty.length) { podsum += " Pominięto duplikaty: " + P.duplikaty.length + "."; }
+    if (P.bledy.length) { podsum += " Linie z błędami: " + P.bledy.length + " (nie zostaną dodane)."; }
+    kont.appendChild(el("div", { class: "karta", id: "podglad-podsumowanie" }, [el("h2", { text: "Podgląd" }), el("p", { class: "notka", text: podsum })]));
+    if (P.bledy.length) {
+      var kb = el("div", { class: "karta uwaga", id: "podglad-bledy" }, [el("h2", { text: "Błędy" })]);
+      P.bledy.forEach(function (b) { kb.appendChild(el("div", { class: "puste", text: b })); });
+      kont.appendChild(kb);
+    }
+    if (P.duplikaty.length) {
+      var kd = el("div", { class: "karta", id: "podglad-duplikaty" }, [el("h2", { text: "Już istnieją (pominięte)" })]);
+      P.duplikaty.forEach(function (d) { kd.appendChild(el("div", { class: "puste", text: d })); });
+      kont.appendChild(kd);
+    }
+    if (!P.grupy.some(function (g) { return g.pozycje.length; })) { return; }
+
+    /* kategoria dla wszystkich + nowa kategoria */
+    var wszystkim = el("select", { "aria-label": "Kategoria dla wszystkich", id: "lista-kat-wszystkim" });
+    function opcjeKat(sel, wybrana, naglowek) {
+      if (naglowek) { sel.appendChild(el("option", { value: "", text: naglowek })); }
+      stan.kategorie.forEach(function (k) { var o = el("option", { value: k.id, text: k.nazwa }); if (k.id === wybrana) { o.selected = true; } sel.appendChild(o); });
+    }
+    opcjeKat(wszystkim, null, "— wybierz —");
+    wszystkim.addEventListener("change", function () {
+      if (!wszystkim.value) { return; }
+      P.grupy.forEach(function (g) { g.kat = wszystkim.value; });
+      rysujPodglad(kont);
+    });
+    var nowaKat = poleTekstu("", "Nazwa nowej kategorii");
+    nowaKat.id = "lista-nowa-kat";
+    nowaKat.placeholder = "np. Dom";
+    var narzedzia = el("div", { class: "karta" }, [
+      el("div", { class: "formularz" }, [
+        el("div", null, [el("label", { class: "etykieta", text: "Kategoria dla wszystkich pozycji" }), wszystkim]),
+        el("div", null, [el("label", { class: "etykieta", text: "Nowa kategoria" }), nowaKat])
+      ]),
+      el("div", { class: "pasek" }, [el("button", { class: "przycisk cichy", id: "lista-dodaj-kat", text: "+ Dodaj kategorię", onclick: function () {
+        var n = nowaKat.value.trim(); if (!n) { nowaKat.focus(); return; }
+        var jest = stan.kategorie.some(function (k) { return k.nazwa.toLowerCase() === n.toLowerCase(); });
+        if (!jest) { stan.kategorie.push({ id: noweId("kat"), nazwa: n }); zapisz(); }
+        rysujPodglad(kont);
+      } })])
+    ]);
+    kont.appendChild(narzedzia);
+
+    P.grupy.forEach(function (g) {
+      if (!g.pozycje.length) { return; }
+      var dodaj = el("input", { type: "checkbox", class: "ptaszek", "aria-label": "Dodaj: " + g.nazwa });
+      dodaj.checked = g.dodaj;
+      dodaj.addEventListener("change", function () { g.dodaj = dodaj.checked; rysujPodglad(kont); });
+      var kat = el("select", { "aria-label": "Kategoria: " + g.nazwa });
+      opcjeKat(kat, g.kat, null);
+      kat.addEventListener("change", function () { g.kat = kat.value; });
+      var must = el("input", { type: "checkbox", class: "ptaszek", "aria-label": "Must: " + g.nazwa });
+      must.checked = g.must;
+      must.addEventListener("change", function () { g.must = must.checked; });
+      var suma = 0; g.pozycje.forEach(function (o) { suma += o.kwota; });
+      var miesiace = g.pozycje.map(function (o) { return MIESIACE[o.m].slice(0, 3) + " " + zl(o.kwota); }).join(" · ");
+      kont.appendChild(el("div", { class: "karta", "data-grupa": g.nazwa }, [
+        el("label", { class: "wiersz-cb" }, [dodaj, el("strong", { text: g.nazwa }), el("span", { class: "znacznik", text: " razem " + zl(suma) })]),
+        el("p", { class: "notka", text: miesiace }),
+        g.pominiete.length ? el("p", { class: "notka", text: "Pominięte duplikaty: " + g.pominiete.map(function (o) { return MIESIACE[o.m].slice(0, 3); }).join(", ") }) : null,
+        el("div", { class: "formularz" }, [kat, el("label", { class: "wiersz-cb" }, [must, el("span", { text: "Must (tylko oznaczenie)" })])])
+      ]));
+    });
+
+    var komunikat = el("p", { class: "notka", id: "lista-info", text: doDodania.length ? "" : "Nic nie jest zaznaczone do dodania." });
+    var zatwierdz = el("button", { class: "przycisk", id: "lista-zatwierdz", text: "Dodaj do planu (" + doDodania.length + " " + (doDodania.length === 1 ? "wydatek" : "wydatków") + ", " + liczbaPozycji + " " + (liczbaPozycji === 1 ? "pozycja" : "pozycji") + ")", onclick: function () {
+      doDodania.forEach(function (g) {
+        stan.wydatki.push({
+          id: noweId("w"), nazwa: g.nazwa, kat: g.kat, must: !!g.must, notatka: "", archiwum: false,
+          wyst: g.pozycje.map(function (o) { return { rok: y, m: o.m, kwota: o.kwota, wyk: null }; })
+        });
+      });
+      zapisz();
+      L.komunikat = "Dodano " + doDodania.length + " " + (doDodania.length === 1 ? "wydatek" : "wydatków") + " (" + liczbaPozycji + " " + (liczbaPozycji === 1 ? "pozycja" : "pozycji") + ") do roku " + y + ". Zobaczysz je w REAL → Miesiąc.";
+      L.tekst = ""; L.podglad = null;
+      przerysuj();
+    } });
+    if (!doDodania.length) { zatwierdz.disabled = true; }
+    kont.appendChild(el("div", { class: "pasek" }, [
+      zatwierdz,
+      el("button", { class: "przycisk cichy", text: "Anuluj podgląd", onclick: function () { L.podglad = null; kont.innerHTML = ""; } })
+    ]));
+    kont.appendChild(komunikat);
   }
 
   function nawigacja(tytul, wstecz, dalej) {
