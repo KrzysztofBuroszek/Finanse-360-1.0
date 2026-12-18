@@ -2,8 +2,8 @@
   "use strict";
 
   /* Numer wersji: 0.<etap>.<kolejna paczka>. Zwiększany z każdą paczką z kodem. */
-  var WERSJA = "0.7.10";
-  var DATA_WERSJI = "17.12.2026";
+  var WERSJA = "1.0";
+  var DATA_WERSJI = "18.12.2026";
 
   /* Nawigacja (0.7.9): górny pasek Plan | Real | Pojazdy | Inwestycje | Podsumowanie; drugi poziom tam, gdzie są podokna.
      Dane (klucze f360_*_v1) nie są tu dotykane. Klucz f360_okno nadal zapisuje nazwę okna (zgodność ze starszymi wersjami). */
