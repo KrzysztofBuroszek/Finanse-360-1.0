@@ -75,7 +75,18 @@
 
   /* ---------- widoki ---------- */
 
+  /* Wspólny miesiąc i rok we wszystkich oknach (1.1): tylko widok, dane się nie zmieniają. */
+  function wczytajCzas() {
+    var c = window.F360 && window.F360.czas;
+    if (c && typeof c.rok === "number" && typeof c.miesiac === "number") { ui.rok = c.rok; ui.miesiac = c.miesiac; }
+  }
+  function zapamietajCzas() {
+    window.F360 = window.F360 || {};
+    window.F360.czas = { rok: ui.rok, miesiac: ui.miesiac };
+  }
+
   function przerysuj() {
+    zapamietajCzas();
     kontener.innerHTML = "";
     kontener.appendChild(el("h1", { text: "Podsumowanie" }));
     function przycisk(klucz, tekst) {
@@ -195,5 +206,5 @@
   }
 
   window.F360 = window.F360 || {};
-  window.F360.podsumowanie = { montuj: function (k) { kontener = k; przerysuj(); } };
+  window.F360.podsumowanie = { montuj: function (k) { kontener = k; wczytajCzas(); przerysuj(); } };
 })();

@@ -2,7 +2,7 @@
   "use strict";
 
   /* Numer wersji: 0.<etap>.<kolejna paczka>. Zwiększany z każdą paczką z kodem. */
-  var WERSJA = "1.0";
+  var WERSJA = "1.1";
   var DATA_WERSJI = "18.12.2026";
 
   /* Nawigacja (0.7.9): górny pasek Plan | Real | Pojazdy | Inwestycje | Podsumowanie; drugi poziom tam, gdzie są podokna.
@@ -81,6 +81,10 @@
   function rysuj() {
     var app = document.getElementById("app");
     app.innerHTML = "";
+    app.className = "t-" + nav.top;
+    /* Oba paski są w jednym nagłówku przypiętym u góry ekranu (1.1). */
+    var naglowek = el("div", { class: "naglowek", id: "naglowek" });
+    app.appendChild(naglowek);
     var pasek = el("div", { class: "okna", id: "pasek-glowny" });
     NAW.forEach(function (o) {
       pasek.appendChild(el("button", {
@@ -89,7 +93,7 @@
         onclick: function () { nav.top = o.id; zapiszNaw(); rysuj(); }
       }));
     });
-    app.appendChild(pasek);
+    naglowek.appendChild(pasek);
     /* Paski są jednowierszowe; gdy nie mieszczą się (wąski telefon), przewijają się, a aktywna pozycja jest widoczna. */
     wysrodkuj(pasek);
     var p = pozycja(nav.top);
@@ -101,10 +105,10 @@
           onclick: function () { nav.pod[nav.top] = o.id; zapiszNaw(); rysuj(); }
         }));
       });
-      app.appendChild(pod);
+      naglowek.appendChild(pod);
       wysrodkuj(pod);
     }
-    var tresc = el("div");
+    var tresc = el("div", { class: p.pod ? "tresc tresc-pod" : "tresc" });
     app.appendChild(tresc);
     var id = lisc();
     var opcje = null;

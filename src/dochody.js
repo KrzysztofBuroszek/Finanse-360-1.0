@@ -136,7 +136,18 @@
     return i;
   }
 
+  /* Wspólny miesiąc i rok we wszystkich oknach (1.1): tylko widok, dane się nie zmieniają. */
+  function wczytajCzas() {
+    var c = window.F360 && window.F360.czas;
+    if (c && typeof c.rok === "number" && typeof c.miesiac === "number") { ui.rok = c.rok; ui.miesiac = c.miesiac; }
+  }
+  function zapamietajCzas() {
+    window.F360 = window.F360 || {};
+    window.F360.czas = { rok: ui.rok, miesiac: ui.miesiac };
+  }
+
   function przerysuj() {
+    zapamietajCzas();
     var app = kontener;
     app.innerHTML = "";
     var zak = zakladki();
@@ -439,5 +450,5 @@
     return typeof v === "number" ? v : null;
   }
 
-  window.F360.dochody = { montuj: function (k, opcje) { kontener = k; ustawDozwolone(opcje); przerysuj(); }, podsumowanie: podsumowanie, limitZaplanowane: limitZaplanowane };
+  window.F360.dochody = { montuj: function (k, opcje) { kontener = k; ustawDozwolone(opcje); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, limitZaplanowane: limitZaplanowane };
 })();

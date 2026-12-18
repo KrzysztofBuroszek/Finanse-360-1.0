@@ -210,7 +210,18 @@
     return i;
   }
 
+  /* Wspólny miesiąc i rok we wszystkich oknach (1.1): tylko widok, dane się nie zmieniają. */
+  function wczytajCzas() {
+    var c = window.F360 && window.F360.czas;
+    if (c && typeof c.rok === "number" && typeof c.miesiac === "number") { ui.rok = c.rok; ui.miesiac = c.miesiac; }
+  }
+  function zapamietajCzas() {
+    window.F360 = window.F360 || {};
+    window.F360.czas = { rok: ui.rok, miesiac: ui.miesiac };
+  }
+
   function przerysuj() {
+    zapamietajCzas();
     kontener.innerHTML = "";
     kontener.appendChild(el("h1", { text: "Koszty pojazdu" }));
     var wszystkie = ui.poj === WSZ && stan.pojazdy.length > 1;
@@ -803,5 +814,5 @@
     return wynik;
   }
 
-  window.F360.pojazdy = { montuj: function (k) { kontener = k; przerysuj(); }, podsumowanie: podsumowanie };
+  window.F360.pojazdy = { montuj: function (k) { kontener = k; wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie };
 })();

@@ -149,7 +149,18 @@
     return i;
   }
 
+  /* Wspólny miesiąc i rok we wszystkich oknach (1.1): tylko widok, dane się nie zmieniają. */
+  function wczytajCzas() {
+    var c = window.F360 && window.F360.czas;
+    if (c && typeof c.rok === "number" && typeof c.miesiac === "number") { ui.rok = c.rok; ui.miesiac = c.miesiac; }
+  }
+  function zapamietajCzas() {
+    window.F360 = window.F360 || {};
+    window.F360.czas = { rok: ui.rok, miesiac: ui.miesiac };
+  }
+
   function przerysuj() {
+    zapamietajCzas();
     kontener.innerHTML = "";
     kontener.appendChild(el("h1", { text: "Wydatki stałe" }));
     var zak = zakladki();
@@ -568,5 +579,5 @@
     ui.miesiac = teraz.getMonth(); ui.rok = teraz.getFullYear();
   }
 
-  window.F360.wydatkiStale = { montuj: function (k, opcje) { kontener = k; ustawDozwolone(opcje); przerysuj(); }, planPoNazwie: planPoNazwie, podsumowanie: podsumowanie, nowaPozyczka: nowaPozyczka };
+  window.F360.wydatkiStale = { montuj: function (k, opcje) { kontener = k; ustawDozwolone(opcje); wczytajCzas(); przerysuj(); }, planPoNazwie: planPoNazwie, podsumowanie: podsumowanie, nowaPozyczka: nowaPozyczka };
 })();
