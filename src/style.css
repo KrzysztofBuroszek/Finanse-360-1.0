@@ -157,3 +157,15 @@ textarea:focus{outline:2px solid var(--akcent-tlo);border-color:var(--akcent)}
 .naglowek{position:sticky;top:0;z-index:20;background:var(--bg);padding-top:calc(env(safe-area-inset-top) + 16px);margin-bottom:12px;box-shadow:0 1px 0 var(--linia)}
 .naglowek .okna{margin-bottom:0}
 #app.t-real{--akcent:#6f9a82;--akcent-tlo:#e9f2ed}
+
+/* 1.2: wybór miesiąca i przycisk Dziś */
+.nawig .tytul.wybor{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nawig .tytul.wybor::after{content:" \25BE";font-size:12px;color:var(--cichy)}
+.dzis{text-align:center;margin:-8px 0 10px}
+.dzis button{border:0;background:transparent;color:var(--akcent);font-size:14px;text-decoration:underline;padding:6px 14px;cursor:pointer}
+.wybor-mies{background:#fff;border:1px solid var(--linia);border-radius:12px;padding:10px;margin:-6px 0 14px}
+.wybor-mies .rok{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:8px}
+.wybor-mies button{border:1px solid var(--linia);background:#fff;border-radius:10px;min-height:40px;font-size:15px;color:var(--tekst);cursor:pointer}
+.wybor-mies .rok button{width:40px;color:var(--akcent);font-size:20px}
+.wybor-mies .siatka{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.wybor-mies .siatka button.aktywne{background:var(--akcent-tlo);border-color:var(--akcent);font-weight:600}

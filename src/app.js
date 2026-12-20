@@ -2,8 +2,8 @@
   "use strict";
 
   /* Numer wersji: 0.<etap>.<kolejna paczka>. Zwiększany z każdą paczką z kodem. */
-  var WERSJA = "1.1";
-  var DATA_WERSJI = "18.12.2026";
+  var WERSJA = "1.2";
+  var DATA_WERSJI = "19.12.2026";
 
   /* Nawigacja (0.7.9): górny pasek Plan | Real | Pojazdy | Inwestycje | Podsumowanie; drugi poziom tam, gdzie są podokna.
      Dane (klucze f360_*_v1) nie są tu dotykane. Klucz f360_okno nadal zapisuje nazwę okna (zgodność ze starszymi wersjami). */
@@ -129,6 +129,72 @@
     }
     zapiszNaw(); rysuj();
   };
+
+  /* ---------- 1.2: wybór miesiąca z listy i przycisk „Dziś” (tylko widok, dane się nie zmieniają) ---------- */
+  var MIES = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
+  var MIES_KROTKO = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
+
+  function ustawCzas(rok, miesiac) {
+    window.F360.czas = { rok: rok, miesiac: miesiac };
+    rysuj();
+  }
+
+  function otworzWybor(nawigEl, rok, idx) {
+    var stary = document.getElementById("wybor-mies");
+    if (stary) { var byl = stary.parentNode; stary.parentNode.removeChild(stary); if (byl && nawigEl.getAttribute("data-otwarty") === "1") { nawigEl.setAttribute("data-otwarty", "0"); return; } }
+    nawigEl.setAttribute("data-otwarty", "1");
+    var rokPanelu = rok;
+    var panel = el("div", { class: "wybor-mies", id: "wybor-mies" });
+    function rysujPanel() {
+      panel.innerHTML = "";
+      var gora = el("div", { class: "rok" });
+      gora.appendChild(el("button", { "aria-label": "Poprzedni rok", text: "‹", onclick: function () { rokPanelu--; rysujPanel(); } }));
+      gora.appendChild(el("span", { text: String(rokPanelu) }));
+      gora.appendChild(el("button", { "aria-label": "Następny rok", text: "›", onclick: function () { rokPanelu++; rysujPanel(); } }));
+      panel.appendChild(gora);
+      var siatka = el("div", { class: "siatka" });
+      MIES_KROTKO.forEach(function (nazwa, i) {
+        siatka.appendChild(el("button", {
+          class: (rokPanelu === rok && i === idx) ? "aktywne" : "", "data-mies": String(i), text: nazwa,
+          onclick: function () { ustawCzas(rokPanelu, i); }
+        }));
+      });
+      panel.appendChild(siatka);
+    }
+    rysujPanel();
+    var pasekMies = nawigEl.parentNode; /* element .nawig z tytułem */
+    pasekMies.parentNode.insertBefore(panel, pasekMies.nextSibling);
+  }
+
+  function dekoruj() {
+    var app = document.getElementById("app");
+    if (!app) { return; }
+    var d = new Date();
+    Array.prototype.forEach.call(app.querySelectorAll(".nawig .tytul"), function (t) {
+      if (t.getAttribute("data-wybor")) { return; }
+      var m = /^(\S+) (\d{4})$/.exec(t.textContent.trim());
+      if (!m) { return; }
+      var idx = MIES.indexOf(m[1].toLowerCase());
+      if (idx < 0) { return; }
+      var rok = parseInt(m[2], 10);
+      var nawigEl = t.parentNode;
+      t.setAttribute("data-wybor", "1");
+      t.className += " wybor";
+      t.setAttribute("role", "button");
+      t.setAttribute("tabindex", "0");
+      t.setAttribute("aria-label", "Wybierz miesiąc: " + t.textContent.trim());
+      t.addEventListener("click", function () { otworzWybor(t, rok, idx); });
+      t.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); otworzWybor(t, rok, idx); } });
+      if (rok !== d.getFullYear() || idx !== d.getMonth()) {
+        var dzis = el("div", { class: "dzis" });
+        dzis.appendChild(el("button", { id: "przycisk-dzis", text: "Dziś", "aria-label": "Wróć do bieżącego miesiąca", onclick: function () { ustawCzas(d.getFullYear(), d.getMonth()); } }));
+        nawigEl.parentNode.insertBefore(dzis, nawigEl.nextSibling);
+      }
+    });
+  }
+  if (window.MutationObserver) {
+    new MutationObserver(function () { dekoruj(); }).observe(document.getElementById("app"), { childList: true, subtree: true });
+  }
 
   rysuj();
 })();
