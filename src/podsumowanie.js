@@ -206,5 +206,5 @@
   }
 
   window.F360 = window.F360 || {};
-  window.F360.podsumowanie = { montuj: function (k) { kontener = k; wczytajCzas(); przerysuj(); } };
+  window.F360.podsumowanie = { montuj: function (k) { kontener = k; wczytajCzas(); przerysuj(); }, dane: dane };
 })();

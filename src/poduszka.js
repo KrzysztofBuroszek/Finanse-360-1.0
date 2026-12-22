@@ -247,5 +247,5 @@
   }
 
   window.F360 = window.F360 || {};
-  window.F360.poduszka = { montuj: function (c) { kontener = c; wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie };
+  window.F360.poduszka = { montuj: function (c) { kontener = c; wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, stanKonta: function () { return { uzbierano: uzbierano(), cel: stan.cel || 0 }; } };
 })();

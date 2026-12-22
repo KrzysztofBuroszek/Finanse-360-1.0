@@ -442,6 +442,17 @@
     return wynik;
   }
 
+  /* Dla ekranu Start: niedobór w każdym miesiącu roku. Tylko odczyt. */
+  function niedobory(y) {
+    var r = stan.lata[y];
+    var w = [];
+    for (var m = 0; m < 12; m++) {
+      var przezn = r && r.przezn[m] ? sumaPrzeznaczen(r, m) : 0;
+      w.push(Math.max(0, Math.round((przezn - podsumowanie(y, m).dochod) * 100) / 100));
+    }
+    return w;
+  }
+
   /* Limit wpłaty na Wydatki zaplanowane w miesiącu (kwota z przeznaczeń) albo null, gdy nie wpisano. */
   function limitZaplanowane(y, m) {
     var r = stan.lata[y];
@@ -450,5 +461,5 @@
     return typeof v === "number" ? v : null;
   }
 
-  window.F360.dochody = { montuj: function (k, opcje) { kontener = k; ustawDozwolone(opcje); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, limitZaplanowane: limitZaplanowane };
+  window.F360.dochody = { montuj: function (k, opcje) { kontener = k; ustawDozwolone(opcje); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, niedobory: niedobory, limitZaplanowane: limitZaplanowane };
 })();

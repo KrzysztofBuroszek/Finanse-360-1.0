@@ -537,5 +537,16 @@
     return wynik;
   }
 
-  window.F360.inwestycje = { montuj: function (k) { kontener = k; wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie };
+  /* Dla ekranu Start: cały portfel. Wartość tylko wtedy, gdy każdy posiadany instrument ma cenę. Tylko odczyt. */
+  function stanPortfela() {
+    var wydano = 0, wartosc = 0, brak = false, sa = false;
+    stan.instrumenty.forEach(function (i) {
+      var p = portfel(i);
+      wydano += p.wydano;
+      if (p.wycena) { wartosc += p.wartosc; if (p.ilosc > 0) { sa = true; } } else if (p.ilosc > 0) { brak = true; }
+    });
+    return { wydano: zaokragl(wydano), wartosc: sa && !brak ? zaokragl(wartosc) : null };
+  }
+
+  window.F360.inwestycje = { montuj: function (k) { kontener = k; wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, stanPortfela: stanPortfela };
 })();

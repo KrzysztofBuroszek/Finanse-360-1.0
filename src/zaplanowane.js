@@ -972,6 +972,12 @@
       przerysuj();
     },
     _licz: liczWplaty,
+    /* Dla ekranu Start: suma wydatków miesiąca jeszcze niewykonanych. Tylko odczyt. */
+    doWykonania: function (y, m) {
+      var s = 0;
+      wystapienia(y, m).forEach(function (x) { if (x.o.wyk === null) { s += x.o.kwota; } });
+      return zaokragl(s);
+    },
     /* Wpłata obowiązująca w miesiącu. Tylko odczyt: dla roku bez żadnych danych zwraca 0 i niczego nie tworzy. */
     wplata: function (y, m) { return stan.lata[y] ? oblicz(y).wplata[m] : 0; }
   };

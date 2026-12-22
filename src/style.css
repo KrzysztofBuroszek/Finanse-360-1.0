@@ -156,7 +156,7 @@ textarea:focus{outline:2px solid var(--akcent-tlo);border-color:var(--akcent)}
 /* 1.1: przypięty nagłówek z paskami i kolor akcentu Real */
 .naglowek{position:sticky;top:0;z-index:20;background:var(--bg);padding-top:calc(env(safe-area-inset-top) + 16px);margin-bottom:12px;box-shadow:0 1px 0 var(--linia)}
 .naglowek .okna{margin-bottom:0}
-#app.t-real{--akcent:#6f9a82;--akcent-tlo:#e9f2ed}
+#app.t-miesiac{--akcent:#6f9a82;--akcent-tlo:#e9f2ed}
 
 /* 1.2: wybór miesiąca i przycisk Dziś */
 .nawig .tytul.wybor{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -169,3 +169,18 @@ textarea:focus{outline:2px solid var(--akcent-tlo);border-color:var(--akcent)}
 .wybor-mies .rok button{width:40px;color:var(--akcent);font-size:20px}
 .wybor-mies .siatka{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .wybor-mies .siatka button.aktywne{background:var(--akcent-tlo);border-color:var(--akcent);font-weight:600}
+
+/* Przebudowa: ekran Start i pasek wersji testowej */
+.baner-test{background:#fbe7b5;color:#5c4300;font-size:12px;font-weight:600;text-align:center;border-radius:8px;padding:4px 8px;margin-bottom:6px}
+.start{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:700px){ .start{grid-template-columns:1fr 1fr} }
+.start-kafel{border:1px solid var(--linia);border-radius:16px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.start-kafel.uwaga{background:var(--ostrzez-tlo);border-color:#efd5d2}
+.start-glowny{border:0;background:transparent;font:inherit;color:var(--tekst);text-align:left;cursor:pointer;padding:14px;display:flex;flex-direction:column;gap:2px;flex:1}
+.start-tytul{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--akcent)}
+.start-opis{font-size:13px;color:var(--cichy)}
+.start-liczba{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.start-linia{font-size:14px;color:var(--cichy)}
+.start-skroty{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 12px}
+.start-skroty:empty{display:none}
+.start-skroty button{border:1px solid var(--linia);background:#fff;border-radius:20px;padding:8px 12px;font:inherit;font-size:14px;color:var(--tekst);cursor:pointer}
