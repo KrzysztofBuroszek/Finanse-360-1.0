@@ -6,8 +6,8 @@
   var MIESIACE = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
   var KLUCZE = ["f360_dochody_v1", "f360_wydatki_stale_v1", "f360_zaplanowane_v1", "f360_pojazdy_v1", "f360_inwestycje_v1", "f360_poduszka_v1"];
   var SEKCJE = [
-    { id: "dochody", nazwa: "Dochody", moduly: [["dochody", { tryb: "real", widoki: ["miesiac", "rok"] }]] },
-    { id: "wydatki-stale", nazwa: "Wydatki stałe", moduly: [["wydatkiStale", { tryb: "real", widoki: ["miesiac", "rok"] }]] },
+    { id: "dochody", nazwa: "Dochody", moduly: [["dochody", { tryb: "real", widoki: ["miesiac"] }]] },
+    { id: "wydatki-stale", nazwa: "Wydatki stałe", moduly: [["wydatkiStale", { tryb: "real", widoki: ["miesiac"] }]] },
     { id: "zaplanowane", nazwa: "Zaplanowane", moduly: [["zaplanowane", { tryb: "real" }]] },
     { id: "oszczednosci", nazwa: "Oszczędności", moduly: [["inwestycje", { tylkoMiesiac: true }, "Inwestycje"], ["poduszka", { tylkoMiesiac: true }, "Poduszka"]] },
     { id: "pojazdy", nazwa: "Pojazdy", moduly: [["pojazdy", { tylkoMiesiac: true }]] }

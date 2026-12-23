@@ -185,6 +185,7 @@
     var l1 = listaKart("Wydatki stałe wg kategorii", r.kolejnoscKat, r.kategorie, "kat-roku"); l1.className += " tylko-waski";
     var l2 = listaKart("Koszty pojazdu wg pojazdu", r.kolejnoscPoj, r.pojazdyLista, "poj-roku"); l2.className += " tylko-waski";
     kont.appendChild(l1); kont.appendChild(l2);
+    kont.appendChild(window.F360.wydatkiStale.tabelaZaplaconych(y, przerysuj));
     return kont;
   }
 

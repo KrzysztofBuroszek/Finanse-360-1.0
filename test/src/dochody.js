@@ -391,7 +391,7 @@
         z.nazwa = n; zapisz(); przerysuj();
       });
       var karta = el("div", { class: "karta" }, [nazwaPole]);
-      var siatka = el("div", { class: "siatka" });
+      var siatka = el("div", { class: "siatka tylko-waski" });
       var suma = 0;
       for (var m = 0; m < 12; m++) {
         (function (m) {
@@ -426,6 +426,8 @@
       kont.appendChild(karta);
     });
 
+    if (stan.zrodla.length) { kont.appendChild(tabelaPlanu(r)); }
+
     var nowa = el("input", { type: "text", placeholder: "Nazwa nowego źródła", "aria-label": "Nazwa nowego źródła", class: "pelny" });
     kont.appendChild(el("div", { class: "karta" }, [
       el("h2", { text: "Nowe źródło dochodu" }),
@@ -441,6 +443,38 @@
       el("p", { class: "notka", text: "Źródło zostaje na liście, dopóki go nie usuniesz." })
     ]));
     return kont;
+  }
+
+  /* Szeroki ekran: miesiące w wierszach, osoby w kolumnach. */
+  function tabelaPlanu(r) {
+    var glowa = el("tr", null, [el("th", { class: "nz", text: "Miesiąc" })]);
+    stan.zrodla.forEach(function (z) { glowa.appendChild(el("th", { text: z.nazwa })); });
+    glowa.appendChild(el("th", { text: "Jednorazowe" }));
+    glowa.appendChild(el("th", { text: "Razem" }));
+    var t = el("table", { class: "tabela-roku" }, [glowa]);
+    var sumy = stan.zrodla.map(function () { return 0; });
+    var sumaJ = 0;
+    MIESIACE.forEach(function (nazwa, m) {
+      var tr = el("tr", null, [el("td", { class: "nz", text: nazwa })]);
+      var razem = 0;
+      stan.zrodla.forEach(function (z, k) {
+        var p = r.plan[z.id][m];
+        if (p !== null) { razem += p; sumy[k] += p; }
+        tr.appendChild(el("td", null, [poleKwoty(p, "0", function (v) { r.plan[z.id][m] = v; zapisz(); przerysuj(); }, "Tabela: " + z.nazwa + " " + nazwa)]));
+      });
+      var j = 0; r.jedn[m].forEach(function (w) { j += w.kwota; });
+      sumaJ += j;
+      tr.appendChild(el("td", { text: zl(j) }));
+      tr.appendChild(el("td", { class: "rok-suma", text: zl(razem + j) }));
+      t.appendChild(tr);
+    });
+    var dol = el("tr", { class: "t-wynik" }, [el("td", { class: "nz", text: "Suma roku" })]);
+    var wszystko = sumaJ;
+    sumy.forEach(function (x) { wszystko += x; dol.appendChild(el("td", { text: zl(x) })); });
+    dol.appendChild(el("td", { text: zl(sumaJ) }));
+    dol.appendChild(el("td", { text: zl(wszystko) }));
+    t.appendChild(dol);
+    return el("div", { class: "tabela-roku-opak tylko-szeroki", id: "tabela-planu-dochodow" }, [t]);
   }
 
   window.F360 = window.F360 || {};
