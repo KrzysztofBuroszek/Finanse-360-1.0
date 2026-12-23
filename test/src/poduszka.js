@@ -8,6 +8,7 @@
   var ui = { widok: "miesiac", rok: teraz.getFullYear(), miesiac: teraz.getMonth(), formularz: null };
   var stan = wczytaj();
   var kontener = null;
+  var tylkoMiesiac = false; /* w oknie Miesiąc: tylko ruchy miesiąca */
   var licznik = 0;
 
   function wczytaj() {
@@ -108,6 +109,7 @@
     kontener.innerHTML = "";
     kontener.appendChild(el("h1", { text: "Poduszka" }));
     var brak = zaokragl(Math.max(0, (stan.cel || 0) - uzbierano()));
+    if (tylkoMiesiac) { ui.widok = "miesiac"; kontener.appendChild(widokMiesiaca()); return; }
     kontener.appendChild(el("div", { class: "karta" }, [
       wiersz("Uzbierano", zl(uzbierano()), "pd-uzbierano"),
       wierszPole("Cel", stan.cel, function (v) { stan.cel = v === null ? 0 : v; zapisz(); przerysuj(); }, "pd-cel"),
@@ -247,5 +249,5 @@
   }
 
   window.F360 = window.F360 || {};
-  window.F360.poduszka = { montuj: function (c) { kontener = c; wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, stanKonta: function () { return { uzbierano: uzbierano(), cel: stan.cel || 0 }; } };
+  window.F360.poduszka = { wplacono: wplatyMies, plan: planMies, montuj: function (c, opcje) { kontener = c; tylkoMiesiac = !!(opcje && opcje.tylkoMiesiac); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, stanKonta: function () { return { uzbierano: uzbierano(), cel: stan.cel || 0 }; } };
 })();

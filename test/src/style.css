@@ -184,3 +184,21 @@ textarea:focus{outline:2px solid var(--akcent-tlo);border-color:var(--akcent)}
 .start-skroty{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 12px}
 .start-skroty:empty{display:none}
 .start-skroty button{border:1px solid var(--linia);background:#fff;border-radius:20px;padding:8px 12px;font:inherit;font-size:14px;color:var(--tekst);cursor:pointer}
+
+/* Etap 2: okno Miesiąc i cele w przeznaczeniu dochodu */
+.skrot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.skrot-pole span{display:block;font-size:13px;color:var(--cichy)}
+.skrot-pole strong{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.skrot-pole strong.minus{color:var(--ostrzez)}
+.sekcja-mies{scroll-margin-top:130px}
+.sekcja-mies > summary .kat-suma{font-size:14px;font-weight:500}
+.sekcja-mies h1,.sekcja-mies .nawig.schowany,.sekcja-mies .dzis,.sekcja-mies .wybor-mies{display:none}
+.sekcja-mies .karta{border-radius:12px;padding:10px}
+.pod-sekcja{font-size:15px;margin:10px 0 8px}
+.wiersz .cel,.wiersz-sum .cel{width:92px;text-align:right;color:var(--cichy);font-size:14px;font-variant-numeric:tabular-nums}
+.naglowek-celow .cel,.naglowek-celow .przezn-kol{font-size:12px}
+.przezn-kol{width:120px;text-align:right}
+.wiersz-sum{gap:10px}
+.wiersz-sum .nazwa{flex:1}
+@media (max-width:380px){ #przeznaczenia input.kwota,.przezn-kol{width:96px} .skrot-pole strong{font-size:17px} }
+.wiersz .cel,.wiersz-sum .cel,.przezn-kol{flex:none}

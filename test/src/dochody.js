@@ -167,6 +167,19 @@
     return el("div", { class: "zakladki" }, dozwolone.map(function (k) { return przycisk(k, NAZWY_WIDOKOW[k]); }));
   }
 
+  /* Cele z planu dla miesiąca. Raty pożyczek liczone osobno, żeby nie były dwa razy. Tylko odczyt. */
+  function celePrzeznaczen(y, m) {
+    var F = window.F360;
+    var ws = F.wydatkiStale.podsumowanie(y, m);
+    return {
+      stale: ws.plan - ws.planPozyczek,
+      zaplanowane: F.zaplanowane.wplata(y, m),
+      inwestycje: F.inwestycje.podsumowanie(y, m).plan,
+      pozyczka: ws.planPozyczek,
+      poduszka: F.poduszka.plan(y, m)
+    };
+  }
+
   /* ---------- widok miesiąca ---------- */
 
   function widokMiesiaca() {
@@ -224,19 +237,24 @@
     kartaD.appendChild(el("p", { class: "notka", text: "Gdy nie wpisano kwoty rzeczywistej, do sumy liczy się plan." }));
     kont.appendChild(kartaD);
 
-    /* przeznaczenia */
-    var kartaP = el("div", { class: "karta" }, [el("h2", { text: "Przeznaczenie dochodu" })]);
+    /* przeznaczenia: cel z planu (liczony, tylko do odczytu) i kwota przeznaczona (wpisywana) */
+    var cele = celePrzeznaczen(ui.rok, m);
+    var sumaCelow = 0;
+    var kartaP = el("div", { class: "karta", id: "przeznaczenia" }, [el("h2", { text: "Przeznaczenie dochodu" })]);
+    kartaP.appendChild(el("div", { class: "wiersz naglowek-celow" }, [el("div", { class: "nazwa" }), el("span", { class: "cel", text: "Cel z planu" }), el("span", { class: "przezn-kol", text: "Przeznaczone" })]));
     PRZEZNACZENIA.forEach(function (p) {
+      sumaCelow += cele[p[0]];
       kartaP.appendChild(el("div", { class: "wiersz" }, [
         el("div", { class: "nazwa", text: p[1] }),
+        el("span", { class: "cel", "data-cel": p[0], text: zl(cele[p[0]]) }),
         poleKwoty(r.przezn[m][p[0]] !== undefined ? r.przezn[m][p[0]] : null, "0", function (v) {
           if (v === null) { delete r.przezn[m][p[0]]; } else { r.przezn[m][p[0]] = v; }
           zapisz(); przerysuj();
         }, p[1])
       ]));
     });
-    kartaP.appendChild(el("div", { class: "suma" }, [el("span", { text: "Suma przeznaczeń" }), el("span", { text: zl(sumaPrzeznaczen(r, m)) })]));
-    kartaP.appendChild(el("p", { class: "notka", text: "Na razie kwoty wpisujesz ręcznie. Później będą pobierane z pozostałych okien." }));
+    kartaP.appendChild(el("div", { class: "suma wiersz-sum" }, [el("span", { class: "nazwa", text: "Suma przeznaczeń" }), el("span", { class: "cel", "data-cel": "suma", text: zl(sumaCelow) }), el("span", { class: "przezn-kol", text: zl(sumaPrzeznaczen(r, m)) })]));
+    kartaP.appendChild(el("p", { class: "notka", text: "Cel liczy się sam z planu roku. Kwotę przeznaczoną wpisujesz." }));
     kont.appendChild(kartaP);
 
     var niedobor = sumaPrzeznaczen(r, m) - dochodMiesiaca(r, m);
