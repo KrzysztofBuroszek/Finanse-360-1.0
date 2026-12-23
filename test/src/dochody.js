@@ -241,7 +241,7 @@
     var cele = celePrzeznaczen(ui.rok, m);
     var sumaCelow = 0;
     var kartaP = el("div", { class: "karta", id: "przeznaczenia" }, [el("h2", { text: "Przeznaczenie dochodu" })]);
-    kartaP.appendChild(el("div", { class: "wiersz naglowek-celow" }, [el("div", { class: "nazwa" }), el("span", { class: "cel", text: "Cel z planu" }), el("span", { class: "przezn-kol", text: "Przeznaczone" })]));
+    kartaP.appendChild(el("div", { class: "wiersz naglowek-celow" }, [el("div", { class: "nazwa" }), el("span", { class: "cel", text: "Cel z planu" }, [window.F360.info("Cel z planu", "Kwota z Planu roku i innych okien, liczona automatycznie. To nie są jeszcze wydane pieniądze. Kwotę faktycznie przeznaczoną wpisujesz obok.")]), el("span", { class: "przezn-kol", text: "Przeznaczone" })]));
     PRZEZNACZENIA.forEach(function (p) {
       sumaCelow += cele[p[0]];
       kartaP.appendChild(el("div", { class: "wiersz" }, [

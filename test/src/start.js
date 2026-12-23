@@ -38,6 +38,13 @@
     rysuj();
   }
 
+  var WYJASNIENIA = {
+    miesiac: "Suma wydatków stałych z tego miesiąca, których jeszcze nie odhaczono jako zapłacone.",
+    plan: "O ile kwoty z „Przeznaczenia dochodu” w tym miesiącu są większe niż dochód.",
+    majatek: "Saldo Poduszki: saldo początkowe plus wpłaty minus wypłaty. To nie są pieniądze na bieżące wydatki.",
+    podsumowanie: "Dochody minus wydatki stałe, wpłaty, inwestycje, poduszka i pojazdy. „Prognoza” oznacza, że część kwot pochodzi z planu."
+  };
+
   function kafel(id, tytul, cel, opis, liczba, klasa, linie, skroty) {
     return el("section", { class: "start-kafel" + (klasa ? " " + klasa : ""), id: "start-" + id }, [
       el("button", { class: "start-glowny", "aria-label": tytul + ": otwórz", onclick: function () { window.F360.idz(cel); } }, [
@@ -45,6 +52,7 @@
         el("span", { class: "start-opis", text: opis }),
         el("span", { class: "start-liczba", id: "start-" + id + "-liczba", text: liczba })
       ].concat(linie.map(function (t) { return el("span", { class: "start-linia", text: t }); }))),
+      window.F360.info(opis, WYJASNIENIA[id]),
       el("div", { class: "start-skroty" }, skroty.map(function (s) {
         return el("button", { "data-skrot": id + "-" + s[1], text: s[0], onclick: function () { window.F360.idz(cel, s[1]); } });
       }))
