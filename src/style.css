@@ -215,3 +215,9 @@ textarea:focus{outline:2px solid var(--akcent-tlo);border-color:var(--akcent)}
 .info-tytul{display:block;font-size:16px}
 .info-tekst{margin:8px 0 14px;font-size:15px}
 .info-zamknij{width:100%}
+
+/* Etap 3 */
+.tabela-roku input.kwota{width:90px;padding:6px}
+.miesiace-poz{padding:0 0 8px}
+.miesiace-poz summary{color:var(--akcent);font-size:14px;padding:6px 0;cursor:pointer}
+.info-okno .info-zamknij{margin-top:8px}
