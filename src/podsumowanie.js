@@ -121,7 +121,8 @@
       wiersz("Koszty pojazdu", zl(d.pojazdy), "p-pojazdy")
     ];
     var w = el("div", { class: "wynik" + (d.wynik < 0 ? " minus" : "") }, [
-      el("span", null, [document.createTextNode(etykietaWyniku), prognoza ? el("span", { class: "znacznik", text: " (prognoza)" }) : null]),
+      el("span", null, [document.createTextNode(etykietaWyniku), prognoza ? el("span", { class: "znacznik", text: " (prognoza)" }) : null,
+        window.F360.info(etykietaWyniku, "Dochody minus wszystkie pozycje z tej karty. Gdy nie ma jeszcze kwot rzeczywistych, liczy się plan (wtedy widać „prognoza”).")]),
       el("strong", { class: "p-wynik", text: znak(d.wynik) })
     ]);
     return el("div", { class: "karta" }, wiersze.concat([w]));

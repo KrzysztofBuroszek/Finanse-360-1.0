@@ -61,10 +61,11 @@
     var F = window.F360;
     var ws = F.wydatkiStale.podsumowanie(y, m);
     var inw = F.inwestycje.podsumowanie(y, m);
+    var poWszystkich = F.podsumowanie.dane(y, m).wynik;
     var wydane = ws.zaplacone + F.zaplanowane.wplacono(y, m) + inw.kupiono + F.poduszka.wplacono(y, m) + F.pojazdy.podsumowanie(y, m).suma;
     var dochod = F.dochody.podsumowanie(y, m).dochod;
     return {
-      dochod: dochod, wydane: wydane, zostalo: dochod - wydane, doZaplaty: ws.doZaplaty,
+      dochod: dochod, wydane: wydane, zostalo: dochod - wydane, po: poWszystkich, doZaplaty: ws.doZaplaty,
       sekcje: {
         "dochody": zl(dochod),
         "wydatki-stale": ws.doZaplaty > 0 ? "do zapłaty " + zl(ws.doZaplaty) : "zapłacone " + zl(ws.zaplacone),
@@ -78,7 +79,7 @@
   function wstawLiczby() {
     var c = czas();
     var l = liczby(c.rok, c.miesiac);
-    ["dochod", "wydane", "zostalo"].forEach(function (k) {
+    ["dochod", "wydane", "zostalo", "po"].forEach(function (k) {
       var e = document.getElementById("mies-" + k);
       e.textContent = zl(l[k]);
       e.className = l[k] < -0.004 ? "minus" : "";
@@ -131,11 +132,19 @@
       el("div", { class: "tytul", text: MIESIACE[c.miesiac] + " " + c.rok }),
       el("button", { "aria-label": "Następny miesiąc", text: "›", onclick: function () { przesun(1); } })
     ]));
-    function pole(id, nazwa) {
-      return el("div", { class: "skrot-pole" }, [el("span", { text: nazwa }), el("strong", { id: "mies-" + id })]);
+    function pole(id, nazwa, wyjasnienie) {
+      var etykieta = el("span", { text: nazwa }, wyjasnienie ? [window.F360.info(nazwa, wyjasnienie)] : []);
+      return el("div", { class: "skrot-pole" }, [etykieta, el("strong", { id: "mies-" + id })]);
     }
     strona.appendChild(el("div", { class: "karta", id: "mies-skrot" }, [
-      el("div", { class: "skrot" }, [pole("dochod", "Dochody"), pole("wydane", "Wydane"), pole("zostalo", "Zostało")]),
+      el("div", { class: "skrot" }, [
+        pole("dochod", "Dochody"),
+        pole("wydane", "Wydane", "To, co faktycznie zapłacono lub wpłacono w tym miesiącu: wydatki stałe, wpłata na Zaplanowane, inwestycje, poduszka i koszty pojazdów.")
+      ]),
+      el("div", { class: "skrot skrot-zostalo" }, [
+        pole("zostalo", "Zostało teraz", "Dochody minus Wydane. Jeszcze niezapłacone płatności nie są tu odjęte. Gdy nie wpisano dochodu rzeczywistego, liczy się plan."),
+        pole("po", "Po wszystkich płatnościach", "Ile zostanie po całym miesiącu: także niezapłacone wydatki stałe i planowane wpłaty. To ta sama liczba co wynik miesiąca w Podsumowaniu.")
+      ]),
       el("p", { class: "notka", id: "mies-dozaplaty" })
     ]));
 

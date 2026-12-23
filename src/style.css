@@ -202,3 +202,16 @@ textarea:focus{outline:2px solid var(--akcent-tlo);border-color:var(--akcent)}
 .wiersz-sum .nazwa{flex:1}
 @media (max-width:380px){ #przeznaczenia input.kwota,.przezn-kol{width:96px} .skrot-pole strong{font-size:17px} }
 .wiersz .cel,.wiersz-sum .cel,.przezn-kol{flex:none}
+
+/* 1.3-test3: dwie liczby „zostało” i przyciski informacji */
+.skrot{grid-template-columns:repeat(2,1fr)}
+.skrot-zostalo{margin-top:10px;padding-top:10px;border-top:1px solid var(--linia);align-items:end}
+.info-i{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;padding:0;border:1.5px solid var(--akcent);border-radius:50%;background:#fff;color:var(--akcent);font:italic 700 12px/1 Georgia,serif;text-transform:none;letter-spacing:0;vertical-align:middle;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;flex:none}
+.info-i::after{content:"";position:absolute;inset:-11px}
+.start-kafel{position:relative}
+.start-kafel > .info-i{position:absolute;top:14px;right:14px;margin:0}
+.info-tlo{position:fixed;inset:0;z-index:50;background:rgba(30,40,55,.35);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.info-okno{background:#fff;border-radius:16px;padding:16px;width:100%;max-width:520px}
+.info-tytul{display:block;font-size:16px}
+.info-tekst{margin:8px 0 14px;font-size:15px}
+.info-zamknij{width:100%}
