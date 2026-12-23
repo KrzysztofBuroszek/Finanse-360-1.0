@@ -14,6 +14,7 @@
   };
   var stan = wczytaj();
   var kontener = null;
+  var tylkoMiesiac = false; /* w oknie Miesiąc: bez widoku roku i dziennika */
   var licznik = 0;
 
   /* ---------- dane ---------- */
@@ -225,22 +226,23 @@
     kontener.innerHTML = "";
     kontener.appendChild(el("h1", { text: "Koszty pojazdu" }));
     var wszystkie = ui.poj === WSZ && stan.pojazdy.length > 1;
+    if (tylkoMiesiac) { ui.widok = "miesiac"; }
     var poj = wszystkie ? null : aktualnyPojazd();
     if (!wszystkie && ui.poj === WSZ) { ui.poj = poj ? poj.id : null; }
     kontener.appendChild(wyborPojazdu());
     if (wszystkie) {
-      kontener.appendChild(zakladki());
+      if (!tylkoMiesiac) { kontener.appendChild(zakladki()); }
       kontener.appendChild(ui.widok === "miesiac" ? widokWszystkichMiesiac() : widokWszystkichRok());
-      kontener.appendChild(dziennik(null));
+      if (!tylkoMiesiac) { kontener.appendChild(dziennik(null)); }
       return;
     }
     if (!poj) {
       kontener.appendChild(el("p", { class: "notka", text: "Brak pojazdów. Dodaj pojazd." }));
       return;
     }
-    kontener.appendChild(zakladki());
+    if (!tylkoMiesiac) { kontener.appendChild(zakladki()); }
     kontener.appendChild(ui.widok === "miesiac" ? widokMiesiaca(poj) : widokRoku(poj));
-    kontener.appendChild(dziennik(poj));
+    if (!tylkoMiesiac) { kontener.appendChild(dziennik(poj)); }
   }
 
   /* Dziennik pojazdu: cała historia wydatków pojazdu ze wszystkich lat, od najnowszych, razem z notatkami. */
@@ -814,5 +816,5 @@
     return wynik;
   }
 
-  window.F360.pojazdy = { montuj: function (k) { kontener = k; wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie };
+  window.F360.pojazdy = { montuj: function (k, opcje) { kontener = k; tylkoMiesiac = !!(opcje && opcje.tylkoMiesiac); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie };
 })();

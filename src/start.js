@@ -81,7 +81,7 @@
       kafel("miesiac", "Miesiąc", "miesiac", "Do zapłaty (wydatki stałe)", zl(stale.doZaplaty), "", [
         stale.niezaplacone ? "Niezapłacone pozycje: " + stale.niezaplacone : "Wszystko zapłacone",
         "Zaplanowane do wykonania: " + zl(zapl)
-      ], STALE),
+      ], STALE.concat([["Oszczędności", "oszczednosci"], ["Pojazdy", "pojazdy"]])),
       kafel("plan", "Plan roku", "plan", "Niedobór w planie miesiąca", niedobory[m] > 0.004 ? zl(niedobory[m]) : "brak", niedobory[m] > 0.004 ? "uwaga" : "", [
         "Miesiące z niedoborem w " + y + ": " + ileNiedoborow
       ], STALE),

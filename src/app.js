@@ -2,8 +2,8 @@
   "use strict";
 
   /* Numer wersji: 0.<etap>.<kolejna paczka>. Zwiększany z każdą paczką z kodem. */
-  var WERSJA = "1.3-test1";
-  var DATA_WERSJI = "22.12.2026";
+  var WERSJA = "1.3-test2";
+  var DATA_WERSJI = "23.12.2026";
 
   /* Nawigacja (przebudowa): Start | Miesiąc | Plan roku | Majątek | Podsumowanie. Aplikacja otwiera się na Start.
      Zapamiętywana jest tylko ostatnia zakładka w każdej części (klucz f360_nav_v2); dane nie są tu dotykane. */
@@ -11,12 +11,12 @@
   var STALE_I_DOCHODY = [{ id: "dochody", nazwa: "Dochody" }, { id: "wydatki-stale", nazwa: "Wydatki stałe" }, { id: "zaplanowane", nazwa: "Zaplanowane" }];
   var NAW = [
     { id: "start", nazwa: "Start", pod: null },
-    { id: "miesiac", nazwa: "Miesiąc", pod: STALE_I_DOCHODY },
+    { id: "miesiac", nazwa: "Miesiąc", pod: null },
     { id: "plan", nazwa: "Plan roku", pod: STALE_I_DOCHODY },
     { id: "majatek", nazwa: "Majątek", pod: [{ id: "inwestycje", nazwa: "Inwestycje" }, { id: "poduszka", nazwa: "Poduszka" }, { id: "pojazdy", nazwa: "Pojazdy" }] },
     { id: "podsumowanie", nazwa: "Podsumowanie", pod: null }
   ];
-  var MODULY = { "start": "start", "dochody": "dochody", "wydatki-stale": "wydatkiStale", "zaplanowane": "zaplanowane", "pojazdy": "pojazdy", "inwestycje": "inwestycje", "poduszka": "poduszka", "podsumowanie": "podsumowanie" };
+  var MODULY = { "start": "start", "miesiac": "miesiac", "dochody": "dochody", "wydatki-stale": "wydatkiStale", "zaplanowane": "zaplanowane", "pojazdy": "pojazdy", "inwestycje": "inwestycje", "poduszka": "poduszka", "podsumowanie": "podsumowanie" };
   var nav = wczytajNaw();
 
   function pozycja(id) {
@@ -35,7 +35,7 @@
     var zapis = {};
     try { zapis = JSON.parse(window.localStorage.getItem(KLUCZ_NAW)) || {}; } catch (e) { zapis = {}; }
     var n = { top: "start", pod: {} };
-    ["miesiac", "plan", "majatek"].forEach(function (t) { n.pod[t] = poprawnePod(t, zapis[t]); });
+    ["plan", "majatek"].forEach(function (t) { n.pod[t] = poprawnePod(t, zapis[t]); });
     return n;
   }
 
@@ -48,9 +48,9 @@
   /* Przejście do części aplikacji i (opcjonalnie) jej zakładki. */
   function idz(top, pod) {
     nav.top = top;
-    if (pod) { nav.pod[top] = poprawnePod(top, pod); }
-    zapiszNaw(); rysuj();
-    window.scrollTo(0, 0);
+    if (pod && top === "miesiac") { window.F360.miesiac.otworz(pod); }
+    else if (pod) { nav.pod[top] = poprawnePod(top, pod); }
+    zapiszNaw(); window.scrollTo(0, 0); rysuj();
   }
 
   function el(tag, atrybuty) {
@@ -105,7 +105,6 @@
     var id = lisc();
     var opcje = null;
     if (nav.top === "plan") { opcje = { tryb: "plan", widoki: ["plan"] }; }
-    else if (nav.top === "miesiac") { opcje = { tryb: "real", widoki: ["miesiac", "rok"] }; }
     window.F360[MODULY[id]].montuj(tresc, id === "zaplanowane" && opcje ? { tryb: opcje.tryb } : opcje);
     app.appendChild(el("div", { class: "wersja", id: "wersja", text: "Finanse 360 · wersja " + WERSJA + " · " + DATA_WERSJI }));
   }

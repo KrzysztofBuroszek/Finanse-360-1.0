@@ -972,6 +972,8 @@
       przerysuj();
     },
     _licz: liczWplaty,
+    /* Kwota faktycznie wpłacona na fundusz w miesiącu (0, gdy nie zapisano). Tylko odczyt. */
+    wplacono: function (y, m) { var r = stan.lata[y]; var w = r && r.wplaty[m]; return w && w.wplacona !== null && w.wplacona !== undefined ? w.wplacona : 0; },
     /* Dla ekranu Start: suma wydatków miesiąca jeszcze niewykonanych. Tylko odczyt. */
     doWykonania: function (y, m) {
       var s = 0;

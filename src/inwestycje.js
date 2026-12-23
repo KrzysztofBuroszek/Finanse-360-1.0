@@ -11,6 +11,7 @@
   var ui = { widok: "miesiac", rok: teraz.getFullYear(), miesiac: teraz.getMonth(), otwarte: {}, formularz: null, edInstr: null, nowyInstr: false, ostatniWl: "Anna" };
   var stan = wczytaj();
   var kontener = null;
+  var tylkoMiesiac = false; /* w oknie Miesiąc: bez zakładek */
   var licznik = 0;
 
   /* ---------- dane ---------- */
@@ -189,7 +190,8 @@
     function przycisk(klucz, tekst) {
       return el("button", { class: ui.widok === klucz ? "aktywna" : "", "data-widok": klucz, text: tekst, onclick: function () { ui.widok = klucz; ui.formularz = null; przerysuj(); } });
     }
-    kontener.appendChild(el("div", { class: "zakladki" }, [przycisk("miesiac", "Miesiąc"), przycisk("rok", "Rok"), przycisk("portfel", "Portfel")]));
+    if (tylkoMiesiac) { ui.widok = "miesiac"; }
+    else { kontener.appendChild(el("div", { class: "zakladki" }, [przycisk("miesiac", "Miesiąc"), przycisk("rok", "Rok"), przycisk("portfel", "Portfel")])); }
     kontener.appendChild(ui.widok === "miesiac" ? widokMiesiaca() : (ui.widok === "rok" ? widokRoku() : widokPortfela()));
   }
 
@@ -526,10 +528,12 @@
   window.F360 = window.F360 || {};
   /* Dla okna Podsumowanie: zakupy w miesiącu, a gdy ich brak dla instrumentu – plan miesiąca. Tylko odczyt. */
   function podsumowanie(y, m) {
-    var wynik = { suma: 0, instrumenty: [] };
+    var wynik = { suma: 0, kupiono: 0, plan: 0, instrumenty: [] };
     stan.instrumenty.forEach(function (i) {
       var rz = suma(zakupyInstr(i, y, m));
       var s = rz > 0 ? rz : planMies(i, y, m);
+      wynik.kupiono += rz;
+      wynik.plan += planMies(i, y, m);
       wynik.suma += s;
       wynik.instrumenty.push({ nazwa: i.nazwa, suma: s });
     });
@@ -548,5 +552,5 @@
     return { wydano: zaokragl(wydano), wartosc: sa && !brak ? zaokragl(wartosc) : null };
   }
 
-  window.F360.inwestycje = { montuj: function (k) { kontener = k; wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, stanPortfela: stanPortfela };
+  window.F360.inwestycje = { montuj: function (k, opcje) { kontener = k; tylkoMiesiac = !!(opcje && opcje.tylkoMiesiac); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, stanPortfela: stanPortfela };
 })();
