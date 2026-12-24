@@ -167,6 +167,19 @@
     return el("div", { class: "zakladki" }, dozwolone.map(function (k) { return przycisk(k, NAZWY_WIDOKOW[k]); }));
   }
 
+  /* Cele z planu dla miesiąca. Raty pożyczek liczone osobno, żeby nie były dwa razy. Tylko odczyt. */
+  function celePrzeznaczen(y, m) {
+    var F = window.F360;
+    var ws = F.wydatkiStale.podsumowanie(y, m);
+    return {
+      stale: ws.plan - ws.planPozyczek,
+      zaplanowane: F.zaplanowane.wplata(y, m),
+      inwestycje: F.inwestycje.podsumowanie(y, m).plan,
+      pozyczka: ws.planPozyczek,
+      poduszka: F.poduszka.plan(y, m)
+    };
+  }
+
   /* ---------- widok miesiąca ---------- */
 
   function widokMiesiaca() {
@@ -224,19 +237,24 @@
     kartaD.appendChild(el("p", { class: "notka", text: "Gdy nie wpisano kwoty rzeczywistej, do sumy liczy się plan." }));
     kont.appendChild(kartaD);
 
-    /* przeznaczenia */
-    var kartaP = el("div", { class: "karta" }, [el("h2", { text: "Przeznaczenie dochodu" })]);
+    /* przeznaczenia: cel z planu (liczony, tylko do odczytu) i kwota przeznaczona (wpisywana) */
+    var cele = celePrzeznaczen(ui.rok, m);
+    var sumaCelow = 0;
+    var kartaP = el("div", { class: "karta", id: "przeznaczenia" }, [el("h2", { text: "Przeznaczenie dochodu" })]);
+    kartaP.appendChild(el("div", { class: "wiersz naglowek-celow" }, [el("div", { class: "nazwa" }), el("span", { class: "cel", text: "Cel z planu" }, [window.F360.info("Cel z planu", "Kwota z Planu roku i innych okien, liczona automatycznie. To nie są jeszcze wydane pieniądze. Kwotę faktycznie przeznaczoną wpisujesz obok.")]), el("span", { class: "przezn-kol", text: "Przeznaczone" })]));
     PRZEZNACZENIA.forEach(function (p) {
+      sumaCelow += cele[p[0]];
       kartaP.appendChild(el("div", { class: "wiersz" }, [
         el("div", { class: "nazwa", text: p[1] }),
+        el("span", { class: "cel", "data-cel": p[0], text: zl(cele[p[0]]) }),
         poleKwoty(r.przezn[m][p[0]] !== undefined ? r.przezn[m][p[0]] : null, "0", function (v) {
           if (v === null) { delete r.przezn[m][p[0]]; } else { r.przezn[m][p[0]] = v; }
           zapisz(); przerysuj();
         }, p[1])
       ]));
     });
-    kartaP.appendChild(el("div", { class: "suma" }, [el("span", { text: "Suma przeznaczeń" }), el("span", { text: zl(sumaPrzeznaczen(r, m)) })]));
-    kartaP.appendChild(el("p", { class: "notka", text: "Na razie kwoty wpisujesz ręcznie. Później będą pobierane z pozostałych okien." }));
+    kartaP.appendChild(el("div", { class: "suma wiersz-sum" }, [el("span", { class: "nazwa", text: "Suma przeznaczeń" }), el("span", { class: "cel", "data-cel": "suma", text: zl(sumaCelow) }), el("span", { class: "przezn-kol", text: zl(sumaPrzeznaczen(r, m)) })]));
+    kartaP.appendChild(el("p", { class: "notka", text: "Cel liczy się sam z planu roku. Kwotę przeznaczoną wpisujesz." }));
     kont.appendChild(kartaP);
 
     var niedobor = sumaPrzeznaczen(r, m) - dochodMiesiaca(r, m);
@@ -373,7 +391,7 @@
         z.nazwa = n; zapisz(); przerysuj();
       });
       var karta = el("div", { class: "karta" }, [nazwaPole]);
-      var siatka = el("div", { class: "siatka" });
+      var siatka = el("div", { class: "siatka tylko-waski" });
       var suma = 0;
       for (var m = 0; m < 12; m++) {
         (function (m) {
@@ -408,6 +426,8 @@
       kont.appendChild(karta);
     });
 
+    if (stan.zrodla.length) { kont.appendChild(tabelaPlanu(r)); }
+
     var nowa = el("input", { type: "text", placeholder: "Nazwa nowego źródła", "aria-label": "Nazwa nowego źródła", class: "pelny" });
     kont.appendChild(el("div", { class: "karta" }, [
       el("h2", { text: "Nowe źródło dochodu" }),
@@ -423,6 +443,38 @@
       el("p", { class: "notka", text: "Źródło zostaje na liście, dopóki go nie usuniesz." })
     ]));
     return kont;
+  }
+
+  /* Szeroki ekran: miesiące w wierszach, osoby w kolumnach. */
+  function tabelaPlanu(r) {
+    var glowa = el("tr", null, [el("th", { class: "nz", text: "Miesiąc" })]);
+    stan.zrodla.forEach(function (z) { glowa.appendChild(el("th", { text: z.nazwa })); });
+    glowa.appendChild(el("th", { text: "Jednorazowe" }));
+    glowa.appendChild(el("th", { text: "Razem" }));
+    var t = el("table", { class: "tabela-roku" }, [glowa]);
+    var sumy = stan.zrodla.map(function () { return 0; });
+    var sumaJ = 0;
+    MIESIACE.forEach(function (nazwa, m) {
+      var tr = el("tr", null, [el("td", { class: "nz", text: nazwa })]);
+      var razem = 0;
+      stan.zrodla.forEach(function (z, k) {
+        var p = r.plan[z.id][m];
+        if (p !== null) { razem += p; sumy[k] += p; }
+        tr.appendChild(el("td", null, [poleKwoty(p, "0", function (v) { r.plan[z.id][m] = v; zapisz(); przerysuj(); }, "Tabela: " + z.nazwa + " " + nazwa)]));
+      });
+      var j = 0; r.jedn[m].forEach(function (w) { j += w.kwota; });
+      sumaJ += j;
+      tr.appendChild(el("td", { text: zl(j) }));
+      tr.appendChild(el("td", { class: "rok-suma", text: zl(razem + j) }));
+      t.appendChild(tr);
+    });
+    var dol = el("tr", { class: "t-wynik" }, [el("td", { class: "nz", text: "Suma roku" })]);
+    var wszystko = sumaJ;
+    sumy.forEach(function (x) { wszystko += x; dol.appendChild(el("td", { text: zl(x) })); });
+    dol.appendChild(el("td", { text: zl(sumaJ) }));
+    dol.appendChild(el("td", { text: zl(wszystko) }));
+    t.appendChild(dol);
+    return el("div", { class: "tabela-roku-opak tylko-szeroki", id: "tabela-planu-dochodow" }, [t]);
   }
 
   window.F360 = window.F360 || {};
@@ -442,6 +494,17 @@
     return wynik;
   }
 
+  /* Dla ekranu Start: niedobór w każdym miesiącu roku. Tylko odczyt. */
+  function niedobory(y) {
+    var r = stan.lata[y];
+    var w = [];
+    for (var m = 0; m < 12; m++) {
+      var przezn = r && r.przezn[m] ? sumaPrzeznaczen(r, m) : 0;
+      w.push(Math.max(0, Math.round((przezn - podsumowanie(y, m).dochod) * 100) / 100));
+    }
+    return w;
+  }
+
   /* Limit wpłaty na Wydatki zaplanowane w miesiącu (kwota z przeznaczeń) albo null, gdy nie wpisano. */
   function limitZaplanowane(y, m) {
     var r = stan.lata[y];
@@ -450,5 +513,5 @@
     return typeof v === "number" ? v : null;
   }
 
-  window.F360.dochody = { montuj: function (k, opcje) { kontener = k; ustawDozwolone(opcje); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, limitZaplanowane: limitZaplanowane };
+  window.F360.dochody = { montuj: function (k, opcje) { kontener = k; ustawDozwolone(opcje); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, niedobory: niedobory, limitZaplanowane: limitZaplanowane };
 })();

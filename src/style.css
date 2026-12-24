@@ -1,6 +1,7 @@
 :root{
-  --bg:#eef1f5; --tekst:#2b3340; --cichy:#8a93a2; --linia:#dde2e9; --tlo-karty:#f7f8fa;
-  --akcent:#5b7fa6; --akcent-tlo:#eaf0f7; --ostrzez:#b4655f; --ostrzez-tlo:#f8ecea; --ok:#6f9a82;
+  --bg:#eef1f5; --tekst:#2b3340; --cichy:#5f6878; --linia:#dde2e9; --tlo-karty:#f7f8fa;
+  --akcent:#48698f; --akcent-tlo:#eaf0f7; --ostrzez:#b4655f; --ostrzez-tlo:#f8ecea; --ok:#3f6f55;
+  --karta:#fff; --linia-ostrzez:#efd5d2; --ok-tlo:#edf5f0; --zero:#6b7280;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -11,27 +12,27 @@ h1{font-size:20px;font-weight:600;margin:0 0 12px}
 h2{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--cichy);margin:0 0 10px}
 .zakladki{display:flex;gap:6px;background:var(--tlo-karty);padding:4px;border-radius:12px;margin-bottom:16px}
 .zakladki button{flex:1;border:0;background:transparent;padding:9px 8px;border-radius:9px;font:inherit;font-size:15px;color:var(--cichy);cursor:pointer}
-.zakladki button.aktywna{background:#fff;color:var(--tekst);box-shadow:0 1px 3px rgba(40,50,70,.12)}
+.zakladki button.aktywna{background:var(--karta);color:var(--tekst);box-shadow:0 1px 3px rgba(40,50,70,.12)}
 .nawig{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .nawig .tytul{font-size:18px;font-weight:600;text-transform:capitalize}
-.nawig button{border:1px solid var(--linia);background:#fff;width:40px;height:40px;border-radius:12px;font-size:20px;color:var(--akcent);cursor:pointer}
-.karta{border:1px solid var(--linia);border-radius:16px;padding:14px;margin-bottom:14px;background:#fff}
+.nawig button{border:1px solid var(--linia);background:var(--karta);width:40px;height:40px;border-radius:12px;font-size:20px;color:var(--akcent);cursor:pointer}
+.karta{border:1px solid var(--linia);border-radius:16px;padding:14px;margin-bottom:14px;background:var(--karta)}
 .wiersz{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--linia)}
 .wiersz:last-child{border-bottom:0}
 .wiersz .nazwa{flex:1;min-width:0}
 .wiersz .nazwa small{display:block;color:var(--cichy);font-size:13px}
-input,select{font:inherit;color:var(--tekst);border:1px solid var(--linia);border-radius:10px;padding:9px 10px;background:#fff;min-width:0}
+input,select{font:inherit;color:var(--tekst);border:1px solid var(--linia);border-radius:10px;padding:9px 10px;background:var(--karta);min-width:0}
 input:focus,select:focus{outline:2px solid var(--akcent-tlo);border-color:var(--akcent)}
 input.kwota{width:120px;text-align:right}
 .rozn{font-size:13px;padding:2px 8px;border-radius:20px;white-space:nowrap}
-.rozn.plus{background:#edf5f0;color:var(--ok)}
+.rozn.plus{background:var(--ok-tlo);color:var(--ok)}
 .rozn.minus{background:var(--ostrzez-tlo);color:var(--ostrzez)}
 .rozn.zero{background:var(--tlo-karty);color:var(--cichy)}
 .suma{display:flex;justify-content:space-between;font-weight:600;padding-top:10px;margin-top:4px;border-top:1px solid var(--linia)}
 .niedobor{background:var(--ostrzez-tlo);color:var(--ostrzez);border-radius:12px;padding:12px 14px;font-weight:600;display:flex;justify-content:space-between}
 .brak-niedoboru{color:var(--cichy);font-size:14px;text-align:center;padding:6px}
 .przycisk{border:1px solid var(--akcent);background:var(--akcent-tlo);color:var(--akcent);border-radius:10px;padding:9px 14px;font:inherit;font-size:15px;cursor:pointer}
-.przycisk.cichy{border-color:var(--linia);background:#fff;color:var(--cichy)}
+.przycisk.cichy{border-color:var(--linia);background:var(--karta);color:var(--cichy)}
 .usun{border:0;background:transparent;color:var(--cichy);font-size:20px;cursor:pointer;padding:4px 8px}
 .formularz{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .formularz .pelny{grid-column:1/-1}
@@ -43,15 +44,15 @@ input.kwota{width:120px;text-align:right}
 .puste{color:var(--cichy);font-size:14px;padding:6px 0}
 .suma-roku{font-size:26px;font-weight:600}
 .kafelki{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.kafelek{border:1px solid var(--linia);background:#fff;border-radius:14px;padding:10px 8px;text-align:left;font:inherit;color:var(--tekst);cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:76px}
+.kafelek{border:1px solid var(--linia);background:var(--karta);border-radius:14px;padding:10px 8px;text-align:left;font:inherit;color:var(--tekst);cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:76px}
 .kafelek .mies{font-size:13px;color:var(--cichy);text-transform:capitalize}
 .kafelek .kw{font-size:15px;font-weight:600}
 .kafelek .zn{font-size:12px;color:var(--ostrzez)}
-.kafelek.z-niedoborem{background:var(--ostrzez-tlo);border-color:#efd5d2}
+.kafelek.z-niedoborem{background:var(--ostrzez-tlo);border-color:var(--linia-ostrzez)}
 .okna{display:flex;gap:4px;border-bottom:1px solid var(--linia);margin-bottom:12px}
 .okna button{flex:1;border:0;background:transparent;padding:12px 8px;font:inherit;font-size:16px;color:var(--cichy);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
 .okna button.aktywne{color:var(--tekst);font-weight:600;border-bottom-color:var(--akcent)}
-details.kategoria{border:1px solid var(--linia);border-radius:16px;margin-bottom:10px;background:#fff;overflow:hidden}
+details.kategoria{border:1px solid var(--linia);border-radius:16px;margin-bottom:10px;background:var(--karta);overflow:hidden}
 details.kategoria summary{display:flex;justify-content:space-between;align-items:center;padding:14px;cursor:pointer;list-style:none;font-weight:600}
 details.kategoria summary::-webkit-details-marker{display:none}
 details.kategoria summary::after{content:"›";color:var(--cichy);margin-left:10px;transition:transform .15s}
@@ -66,7 +67,7 @@ details.kategoria[open] summary::after{transform:rotate(90deg)}
 .formularz input[type=number]{width:100%}
 .wersja{margin-top:28px;text-align:center;font-size:12px;color:var(--cichy)}
 .pojazdy{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.pojazdy button{border:1px solid var(--linia);background:#fff;color:var(--cichy);border-radius:20px;padding:8px 16px;font:inherit;font-size:15px;cursor:pointer}
+.pojazdy button{border:1px solid var(--linia);background:var(--karta);color:var(--cichy);border-radius:20px;padding:8px 16px;font:inherit;font-size:15px;cursor:pointer}
 .pojazdy button.aktywny{background:var(--akcent-tlo);border-color:var(--akcent);color:var(--akcent);font-weight:600}
 .pojazdy button.dodaj{padding:8px 13px}
 .wiersz-cb{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--tekst)}
@@ -84,14 +85,14 @@ details.kategoria[open] summary::after{transform:rotate(90deg)}
 .okna{flex-wrap:wrap}
 .okna button{flex:1 1 auto;padding:10px 6px}
 .status{font-size:13px;padding:2px 8px;border-radius:20px;white-space:nowrap}
-.ok-st{background:#edf5f0;color:var(--ok)}
+.ok-st{background:var(--ok-tlo);color:var(--ok)}
 .niedobor-st{background:var(--ostrzez-tlo);color:var(--ostrzez)}
 .chipy{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--linia);border-radius:10px;padding:8px;font-size:14px;background:#fff}
+.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--linia);border-radius:10px;padding:8px;font-size:14px;background:var(--karta)}
 .chip input{padding:0}
 .pasek.maly{margin:0 0 8px;padding-left:2px}
 .pasek.maly .przycisk{padding:6px 12px;font-size:14px}
-.karta.uwaga{background:var(--ostrzez-tlo);border-color:#efd5d2}
+.karta.uwaga{background:var(--ostrzez-tlo);border-color:var(--linia-ostrzez)}
 .plan-wiersz{border-bottom:1px solid var(--linia)}
 .plan-wiersz:last-child{border-bottom:0}
 .plan-wiersz .wiersz{border-bottom:0;padding:6px 0}
@@ -104,15 +105,15 @@ details.kategoria[open] summary::after{transform:rotate(90deg)}
   .tylko-szeroki{display:block}
   .tylko-waski{display:none!important}
 }
-.tabela-roku-opak{overflow-x:auto;margin-bottom:14px;border:1px solid var(--linia);border-radius:16px;background:#fff}
+.tabela-roku-opak{overflow-x:auto;margin-bottom:14px;border:1px solid var(--linia);border-radius:16px;background:var(--karta)}
 .tabela-roku{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 .tabela-roku th,.tabela-roku td{padding:7px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--linia)}
 .tabela-roku th{font-weight:600;color:var(--cichy);background:var(--tlo-karty);position:sticky;top:0}
-.tabela-roku .nz{text-align:left;position:sticky;left:0;background:#fff;min-width:200px;font-weight:500}
+.tabela-roku .nz{text-align:left;position:sticky;left:0;background:var(--karta);min-width:200px;font-weight:500}
 .tabela-roku th.nz{background:var(--tlo-karty)}
 .tabela-roku .mies-gl{border:0;background:transparent;font:inherit;font-weight:600;color:var(--akcent);cursor:pointer;padding:0}
 .tabela-roku td.rok-suma{font-weight:600;background:var(--tlo-karty)}
-.tabela-roku td.zero{color:#c3c9d3}
+.tabela-roku td.zero{color:var(--zero)}
 .tabela-roku td.minus{color:var(--ostrzez)}
 .tabela-roku tr.wciete .nz{padding-left:24px;color:var(--cichy);font-weight:400}
 .tabela-roku tr.t-kat td,.tabela-roku tr.t-stale td,.tabela-roku tr.t-poj td{font-weight:600}
@@ -150,22 +151,92 @@ details.kategoria[open] summary::after{transform:rotate(90deg)}
 .podokna button{font-size:13px;padding:8px 8px;color:var(--cichy)}
 .podokna button.aktywne{font-weight:600}
 .tresc-pod h1{display:none}
-textarea{font:inherit;color:var(--tekst);width:100%;border:1px solid var(--linia);border-radius:10px;padding:9px 10px;background:#fff;margin-bottom:4px;resize:vertical}
+textarea{font:inherit;color:var(--tekst);width:100%;border:1px solid var(--linia);border-radius:10px;padding:9px 10px;background:var(--karta);margin-bottom:4px;resize:vertical}
 textarea:focus{outline:2px solid var(--akcent-tlo);border-color:var(--akcent)}
 
 /* 1.1: przypięty nagłówek z paskami i kolor akcentu Real */
 .naglowek{position:sticky;top:0;z-index:20;background:var(--bg);padding-top:calc(env(safe-area-inset-top) + 16px);margin-bottom:12px;box-shadow:0 1px 0 var(--linia)}
 .naglowek .okna{margin-bottom:0}
-#app.t-real{--akcent:#6f9a82;--akcent-tlo:#e9f2ed}
+html:not([data-motyw]) #app.t-miesiac{--akcent:#3f6f55;--akcent-tlo:#e9f2ed}
 
 /* 1.2: wybór miesiąca i przycisk Dziś */
 .nawig .tytul.wybor{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .nawig .tytul.wybor::after{content:" \25BE";font-size:12px;color:var(--cichy)}
 .dzis{text-align:center;margin:-8px 0 10px}
 .dzis button{border:0;background:transparent;color:var(--akcent);font-size:14px;text-decoration:underline;padding:6px 14px;cursor:pointer}
-.wybor-mies{background:#fff;border:1px solid var(--linia);border-radius:12px;padding:10px;margin:-6px 0 14px}
+.wybor-mies{background:var(--karta);border:1px solid var(--linia);border-radius:12px;padding:10px;margin:-6px 0 14px}
 .wybor-mies .rok{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:8px}
-.wybor-mies button{border:1px solid var(--linia);background:#fff;border-radius:10px;min-height:40px;font-size:15px;color:var(--tekst);cursor:pointer}
+.wybor-mies button{border:1px solid var(--linia);background:var(--karta);border-radius:10px;min-height:40px;font-size:15px;color:var(--tekst);cursor:pointer}
 .wybor-mies .rok button{width:40px;color:var(--akcent);font-size:20px}
 .wybor-mies .siatka{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .wybor-mies .siatka button.aktywne{background:var(--akcent-tlo);border-color:var(--akcent);font-weight:600}
+
+/* Przebudowa: ekran Start i ekran startowy */
+.start{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:700px){ .start{grid-template-columns:1fr 1fr} }
+.start-kafel{border:1px solid var(--linia);border-radius:16px;background:var(--karta);display:flex;flex-direction:column;overflow:hidden}
+.start-kafel.uwaga{background:var(--ostrzez-tlo);border-color:var(--linia-ostrzez)}
+.start-glowny{border:0;background:transparent;font:inherit;color:var(--tekst);text-align:left;cursor:pointer;padding:14px;display:flex;flex-direction:column;gap:2px;flex:1}
+.start-tytul{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--akcent)}
+.start-opis{font-size:13px;color:var(--cichy)}
+.start-liczba{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.start-linia{font-size:14px;color:var(--cichy)}
+.start-skroty{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 12px}
+.start-skroty:empty{display:none}
+.start-skroty button{border:1px solid var(--linia);background:var(--karta);border-radius:20px;padding:8px 12px;font:inherit;font-size:14px;color:var(--tekst);cursor:pointer}
+
+/* Etap 2: okno Miesiąc i cele w przeznaczeniu dochodu */
+.skrot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.skrot-pole span{display:block;font-size:13px;color:var(--cichy)}
+.skrot-pole strong{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.skrot-pole strong.minus{color:var(--ostrzez)}
+.sekcja-mies{scroll-margin-top:130px}
+.sekcja-mies > summary .kat-suma{font-size:14px;font-weight:500}
+.sekcja-mies h1,.sekcja-mies .nawig.schowany,.sekcja-mies .dzis,.sekcja-mies .wybor-mies{display:none}
+.sekcja-mies .karta{border-radius:12px;padding:10px}
+.pod-sekcja{font-size:15px;margin:10px 0 8px}
+.wiersz .cel,.wiersz-sum .cel{width:92px;text-align:right;color:var(--cichy);font-size:14px;font-variant-numeric:tabular-nums}
+.naglowek-celow .cel,.naglowek-celow .przezn-kol{font-size:12px}
+.przezn-kol{width:120px;text-align:right}
+.wiersz-sum{gap:10px}
+.wiersz-sum .nazwa{flex:1}
+@media (max-width:380px){ #przeznaczenia input.kwota,.przezn-kol{width:96px} .skrot-pole strong{font-size:17px} }
+.wiersz .cel,.wiersz-sum .cel,.przezn-kol{flex:none}
+
+/* 1.3-test3: dwie liczby „zostało” i przyciski informacji */
+.skrot{grid-template-columns:repeat(2,1fr)}
+.skrot-zostalo{margin-top:10px;padding-top:10px;border-top:1px solid var(--linia);align-items:end}
+.info-i{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;padding:0;border:1.5px solid var(--akcent);border-radius:50%;background:var(--karta);color:var(--akcent);font:italic 700 12px/1 Georgia,serif;text-transform:none;letter-spacing:0;vertical-align:middle;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;flex:none}
+.info-i::after{content:"";position:absolute;inset:-11px}
+.start-kafel{position:relative}
+.start-kafel > .info-i{position:absolute;top:14px;right:14px;margin:0}
+.info-tlo{position:fixed;inset:0;z-index:50;background:rgba(30,40,55,.35);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.info-okno{background:var(--karta);border-radius:16px;padding:16px;width:100%;max-width:520px}
+.info-tytul{display:block;font-size:16px}
+.info-tekst{margin:8px 0 14px;font-size:15px}
+.info-zamknij{width:100%}
+
+/* Etap 3 */
+.tabela-roku input.kwota{width:90px;padding:6px}
+.miesiace-poz{padding:0 0 8px}
+.miesiace-poz summary{color:var(--akcent);font-size:14px;padding:6px 0;cursor:pointer}
+.info-okno .info-zamknij{margin-top:8px}
+
+/* Etap 4: portfel */
+.kolo{display:block;width:180px;max-width:60%;margin:0 auto 10px}
+.leg i{width:12px;height:12px;border-radius:3px;flex:none}
+
+/* Etap 5: motywy (Classic = wartości z :root) */
+html[data-motyw="seansik"]{--bg:#121212;--tekst:#f2f2f2;--cichy:#a0a0a0;--linia:#333333;--tlo-karty:#2a2a2a;--akcent:#ffb000;--akcent-tlo:rgba(255,176,0,.14);--ostrzez:#ff8a80;--ostrzez-tlo:#3a2020;--ok:#2ecc71;--karta:#1e1e1e;--linia-ostrzez:#5a3030;--ok-tlo:#173324;--zero:#9a9a9a;color-scheme:dark;}
+html[data-motyw="miejski"]{--bg:#F6F8FB;--tekst:#0F172A;--cichy:#475569;--linia:#DCE3EC;--tlo-karty:#EEF2F6;--akcent:#0F2942;--akcent-tlo:#E2E8F0;--ostrzez:#b42318;--ostrzez-tlo:#fef2f2;--ok:#0D9488;--karta:#FFFFFF;--linia-ostrzez:#f5c6c2;--ok-tlo:#e3f4f2;--zero:#64748B;}
+html[data-motyw="stone"]{--bg:#F4F1EA;--tekst:#26231F;--cichy:#5E584E;--linia:#E2DBD0;--tlo-karty:#EAE5DA;--akcent:#96462F;--akcent-tlo:rgba(180,85,59,.12);--ostrzez:#A33A2E;--ostrzez-tlo:#F6E7E2;--ok:#5B7C4A;--karta:#FCFAF6;--linia-ostrzez:#e6c3bb;--ok-tlo:#e9efe3;--zero:#6f685d;}
+html[data-motyw="cityrt"]{--bg:#F3EDE0;--tekst:#2A2320;--cichy:#4A403A;--linia:#E9D9C8;--tlo-karty:#E8DCC9;--akcent:#9C3215;--akcent-tlo:rgba(200,67,29,.14);--ostrzez:#B3261E;--ostrzez-tlo:#FBE9E4;--ok:#1B7F79;--karta:#FFF7EE;--linia-ostrzez:#efc4bb;--ok-tlo:#e2efe9;--zero:#74685c;}
+:where(html[data-motyw]) button{color:var(--tekst)}
+html[data-motyw] .zakladki button.aktywna{background:var(--karta);color:var(--akcent)}
+html[data-motyw="seansik"] .zakladki button.aktywna{background:var(--akcent);color:#121212}
+.ustawienia{display:block;margin:24px auto 0}
+.ustawienia + .wersja{margin-top:12px}
+.motyw-wybor{display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;padding:10px;border:1px solid var(--linia);border-radius:12px;background:var(--karta);color:var(--tekst);font:inherit;cursor:pointer}
+.motyw-wybor[aria-pressed="true"]{border:2px solid var(--akcent);font-weight:600}
+.probka{width:28px;height:28px;border-radius:50%;border:1px solid var(--linia);flex:none}
+.info-okno{max-height:100%;overflow:auto;color:var(--tekst)}

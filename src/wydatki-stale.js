@@ -449,6 +449,7 @@
 
   function widokPlanu() {
     var kont = el("div");
+    kont.appendChild(nawigacja("Plan " + ui.rok, function () { ui.rok--; przerysuj(); }, function () { ui.rok++; przerysuj(); }));
     var razem = 0;
     var bloki = [];
     stan.kategorie.forEach(function (k) {
@@ -464,16 +465,81 @@
         n.className = "nazwa-pozycji";
         n.addEventListener("change", function () { var t = n.value.trim(); if (t) { p.nazwa = t; zapisz(); } przerysuj(); });
         karta.appendChild(el("div", { class: "wiersz pozycja" }, [n, poleKwoty(p.kwota, function (v) { p.kwota = v === null ? 0 : v; zapisz(); przerysuj(); }, "Plan na miesiąc: " + p.nazwa)]));
+        karta.appendChild(miesiacePozycji(p));
       });
       bloki.push(karta);
     });
     kont.appendChild(el("div", { class: "karta" }, [
       el("div", { class: "wiersz" }, [el("div", { class: "nazwa", text: "Plan miesięczny razem" }), el("strong", { class: "s-plan-razem", text: zl(razem) })]),
       el("div", { class: "wiersz" }, [el("div", { class: "nazwa", text: "Plan roczny razem" }), el("strong", { text: zl(razem * 12) })]),
-      el("p", { class: "notka", text: "Kwota domyślna na każdy miesiąc. Nie zmienia kwot wpisanych ręcznie w pojedynczych miesiącach. Raty pożyczek ustawiasz w widoku Miesiąc." })
+      el("p", { class: "notka", text: "Kwota domyślna na każdy miesiąc. Nie zmienia kwot wpisanych ręcznie w pojedynczych miesiącach. Kwotę w konkretnym miesiącu zmienisz pod „Miesiące”. Raty pożyczek ustawiasz w oknie Miesiąc." })
     ]));
     bloki.forEach(function (b) { kont.appendChild(b); });
     return kont;
+  }
+
+  function miesiacePozycji(p) {
+    var y = ui.rok;
+    var d = el("details", { class: "miesiace-poz" }, [el("summary", { text: "Miesiące " + y })]);
+    if (ui.otwarte["m-" + p.id]) { d.open = true; }
+    d.addEventListener("toggle", function () { ui.otwarte["m-" + p.id] = d.open; });
+    var siatka = el("div", { class: "siatka" });
+    MIESIACE.forEach(function (nazwa, m) {
+      var pole = poleKwoty(plan(p, y, m), function (v) { zapytajOZakres(p, y, m, v); }, p.nazwa + " " + nazwa, "w-miesiacu");
+      siatka.appendChild(el("div", null, [el("label", { text: nazwa }), pole]));
+    });
+    d.appendChild(siatka);
+    return d;
+  }
+
+  /* Puste pole = powrót do kwoty domyślnej. Zapłaconych kwot nie zmienia. */
+  function zapytajOZakres(p, y, m, v) {
+    var tlo = el("div", { class: "info-tlo", id: "zakres-okno" });
+    function zamknij(doMiesiaca) {
+      if (doMiesiaca !== null) {
+        var t = tablica(rokDane(y).nadp, p.id);
+        for (var i = m; i <= doMiesiaca; i++) { t[i] = v; }
+        zapisz();
+      }
+      tlo.parentNode.removeChild(tlo);
+      przerysuj();
+    }
+    tlo.appendChild(el("div", { class: "info-okno", role: "dialog" }, [
+      el("strong", { class: "info-tytul", text: p.nazwa + " – " + MIESIACE[m] + " " + y }),
+      el("p", { class: "info-tekst", text: "Nowa kwota: " + (v === null ? "domyślna (" + zl(p.kwota) + ")" : zl(v)) + ". Gdzie ją wpisać?" }),
+      el("button", { class: "przycisk info-zamknij", text: "Tylko ten miesiąc", onclick: function () { zamknij(m); } }),
+      el("button", { class: "przycisk info-zamknij", text: "Od tego miesiąca do końca roku", onclick: function () { zamknij(11); } }),
+      el("button", { class: "przycisk cichy info-zamknij", text: "Anuluj", onclick: function () { zamknij(null); } })
+    ]));
+    document.body.appendChild(tlo);
+  }
+
+  /* Dla Podsumowania: zapłacone kwoty w roku, edytowalne w komórce (tylko już odhaczone). */
+  function tabelaZaplaconych(y, poZmianie) {
+    var glowa = el("tr", null, [el("th", { class: "nz", text: "Pozycja" })]);
+    MIESIACE.forEach(function (n) { glowa.appendChild(el("th", { text: n.slice(0, 3) })); });
+    var t = el("table", { class: "tabela-roku" }, [glowa]);
+    var ile = 0;
+    var dane = stan.lata[y];
+    stan.kategorie.forEach(function (k) {
+      stan.pozycje.forEach(function (p) {
+        var z = dane && dane.zapl[p.id];
+        if (p.kat !== k.id || !z || !z.some(function (x) { return x !== null; })) { return; }
+        ile++;
+        var tr = el("tr", null, [el("td", { class: "nz", text: p.nazwa })]);
+        MIESIACE.forEach(function (n, m) {
+          if (z[m] === null) { tr.appendChild(el("td", { class: "zero", text: "–" })); return; }
+          tr.appendChild(el("td", null, [poleKwoty(z[m], function (v) {
+            if (v !== null) { z[m] = v; zapisz(); }
+            poZmianie();
+          }, "Zapłacono: " + p.nazwa + " " + n)]));
+        });
+        t.appendChild(tr);
+      });
+    });
+    var karta = el("div", { class: "karta", id: "zaplacone-rok" }, [el("h2", { text: "Zapłacone wydatki stałe " + y }, [window.F360.info("Zapłacone wydatki stałe", "Tu poprawiasz kwoty już zapłacone. Nowe płatności odhaczasz w oknie Miesiąc.")])]);
+    karta.appendChild(ile ? el("div", { class: "tabela-roku-opak" }, [t]) : el("div", { class: "puste", text: "Nic jeszcze nie zapłacono." }));
+    return karta;
   }
 
   /* ---------- widok roczny ---------- */
@@ -555,7 +621,7 @@
 
   /* Dla okna Podsumowanie: zapłacone według zapłaconej kwoty, niezapłacone według planu. */
   function podsumowanie(y, m) {
-    var wynik = { suma: 0, plan: 0, niezaplacone: 0, kategorie: [] };
+    var wynik = { suma: 0, plan: 0, niezaplacone: 0, doZaplaty: 0, zaplacone: 0, planPozyczek: 0, kategorie: [] };
     stan.kategorie.forEach(function (k) {
       var s = 0;
       stan.pozycje.forEach(function (p) {
@@ -564,7 +630,9 @@
         var z = zaplacone(p, y, m);
         s += z !== null ? z : pl;
         wynik.plan += pl;
-        if (z === null && pl > 0) { wynik.niezaplacone++; }
+        if (z !== null) { wynik.zaplacone += z; }
+        if (p.pozyczka) { wynik.planPozyczek += pl; }
+        if (z === null && pl > 0) { wynik.niezaplacone++; wynik.doZaplaty += pl; }
       });
       wynik.suma += s;
       wynik.kategorie.push({ nazwa: k.nazwa, suma: s });
@@ -579,5 +647,5 @@
     ui.miesiac = teraz.getMonth(); ui.rok = teraz.getFullYear();
   }
 
-  window.F360.wydatkiStale = { montuj: function (k, opcje) { kontener = k; ustawDozwolone(opcje); wczytajCzas(); przerysuj(); }, planPoNazwie: planPoNazwie, podsumowanie: podsumowanie, nowaPozyczka: nowaPozyczka };
+  window.F360.wydatkiStale = { montuj: function (k, opcje) { kontener = k; ustawDozwolone(opcje); wczytajCzas(); przerysuj(); }, planPoNazwie: planPoNazwie, podsumowanie: podsumowanie, nowaPozyczka: nowaPozyczka, tabelaZaplaconych: tabelaZaplaconych };
 })();

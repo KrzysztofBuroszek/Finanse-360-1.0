@@ -276,7 +276,7 @@
 
   /* Przełączenie trybu: pierwszy widok trybu; w Plan od razu otwarty formularz nowego wydatku. */
   function ustawTryb(t) {
-    ui.tryb = t; ui.widok = t === "plan" ? "dodaj" : "miesiac";
+    ui.tryb = t; ui.widok = t === "plan" ? "plan" : "miesiac";
     ui.formularz = t === "plan" ? { tryb: "nowy" } : null;
     ui.inna = null; ui.korekta = false; ui.wartosciForm = null;
   }
@@ -298,7 +298,7 @@
     /* Dwa poziomy: REAL (Miesiąc, Archiwum, Rok) i PLAN (Dodaj wydatek, Plan roku). */
     var TRYBY = {
       real: { nazwa: "Real", widoki: [["miesiac", "Miesiąc"], ["archiwum", "Archiwum"], ["rok", "Rok"]] },
-      plan: { nazwa: "Plan", widoki: [["dodaj", "Dodaj wydatek"], ["lista", "Z listy"], ["plan", "Plan roku"]] }
+      plan: { nazwa: "Plan", widoki: [["plan", "Plan roku"], ["dodaj", "Dodaj wydatek"], ["lista", "Z listy"]] }
     };
     /* Tryb (Real / Plan) wybiera górny pasek aplikacji; okno ma tylko własne zakładki widoków. */
     if (!zewnetrznyTryb) {
@@ -972,6 +972,14 @@
       przerysuj();
     },
     _licz: liczWplaty,
+    /* Kwota faktycznie wpłacona na fundusz w miesiącu (0, gdy nie zapisano). Tylko odczyt. */
+    wplacono: function (y, m) { var r = stan.lata[y]; var w = r && r.wplaty[m]; return w && w.wplacona !== null && w.wplacona !== undefined ? w.wplacona : 0; },
+    /* Dla ekranu Start: suma wydatków miesiąca jeszcze niewykonanych. Tylko odczyt. */
+    doWykonania: function (y, m) {
+      var s = 0;
+      wystapienia(y, m).forEach(function (x) { if (x.o.wyk === null) { s += x.o.kwota; } });
+      return zaokragl(s);
+    },
     /* Wpłata obowiązująca w miesiącu. Tylko odczyt: dla roku bez żadnych danych zwraca 0 i niczego nie tworzy. */
     wplata: function (y, m) { return stan.lata[y] ? oblicz(y).wplata[m] : 0; }
   };

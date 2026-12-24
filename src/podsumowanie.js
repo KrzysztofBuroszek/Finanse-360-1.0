@@ -121,7 +121,8 @@
       wiersz("Koszty pojazdu", zl(d.pojazdy), "p-pojazdy")
     ];
     var w = el("div", { class: "wynik" + (d.wynik < 0 ? " minus" : "") }, [
-      el("span", null, [document.createTextNode(etykietaWyniku), prognoza ? el("span", { class: "znacznik", text: " (prognoza)" }) : null]),
+      el("span", null, [document.createTextNode(etykietaWyniku), prognoza ? el("span", { class: "znacznik", text: " (prognoza)" }) : null,
+        window.F360.info(etykietaWyniku, "Dochody minus wszystkie pozycje z tej karty. Gdy nie ma jeszcze kwot rzeczywistych, liczy się plan (wtedy widać „prognoza”).")]),
       el("strong", { class: "p-wynik", text: znak(d.wynik) })
     ]);
     return el("div", { class: "karta" }, wiersze.concat([w]));
@@ -184,6 +185,7 @@
     var l1 = listaKart("Wydatki stałe wg kategorii", r.kolejnoscKat, r.kategorie, "kat-roku"); l1.className += " tylko-waski";
     var l2 = listaKart("Koszty pojazdu wg pojazdu", r.kolejnoscPoj, r.pojazdyLista, "poj-roku"); l2.className += " tylko-waski";
     kont.appendChild(l1); kont.appendChild(l2);
+    kont.appendChild(window.F360.wydatkiStale.tabelaZaplaconych(y, przerysuj));
     return kont;
   }
 
@@ -206,5 +208,5 @@
   }
 
   window.F360 = window.F360 || {};
-  window.F360.podsumowanie = { montuj: function (k) { kontener = k; wczytajCzas(); przerysuj(); } };
+  window.F360.podsumowanie = { montuj: function (k) { kontener = k; wczytajCzas(); przerysuj(); }, dane: dane };
 })();
