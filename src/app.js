@@ -2,7 +2,7 @@
   "use strict";
 
   /* Numer wersji: 0.<etap>.<kolejna paczka>. Zwiększany z każdą paczką z kodem. */
-  var WERSJA = "1.3-test7";
+  var WERSJA = "1.3";
   var DATA_WERSJI = "24.12.2026";
 
   /* Nawigacja (przebudowa): Start | Miesiąc | Plan roku | Majątek | Podsumowanie. Aplikacja otwiera się na Start.
@@ -76,7 +76,6 @@
     /* Oba paski są w jednym nagłówku przypiętym u góry ekranu (1.1). */
     var naglowek = el("div", { class: "naglowek", id: "naglowek" });
     app.appendChild(naglowek);
-    naglowek.appendChild(el("div", { class: "baner-test", id: "baner-test", text: "WERSJA TESTOWA · osobne dane · chmura wyłączona" }));
     var pasek = el("div", { class: "okna", id: "pasek-glowny" });
     NAW.forEach(function (o) {
       pasek.appendChild(el("button", {
@@ -185,6 +184,5 @@
     new MutationObserver(function () { dekoruj(); }).observe(document.getElementById("app"), { childList: true, subtree: true });
   }
 
-  if (window.F360.tryb === "test") { rysuj(); }
-  else { document.getElementById("app").textContent = "Wersja testowa nie uruchomiła się bezpiecznie (nie można oddzielić danych). Twoje dane nie zostały zmienione."; }
+  rysuj();
 })();

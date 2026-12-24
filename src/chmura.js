@@ -55,7 +55,7 @@
     var blob = new Blob([tekst], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "finanse360-TEST-kopia-" + dzisiaj() + ".json";
+    a.download = "finanse360-kopia-" + dzisiaj() + ".json";
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -70,7 +70,7 @@
       if (!o || o.aplikacja !== "Finanse 360" || !o.dane || typeof o.dane !== "object") { ustaw("To nie jest plik kopii Finanse 360."); return; }
       var klucze = Object.keys(o.dane).filter(function (k) { return KLUCZE.indexOf(k) >= 0 && typeof o.dane[k] === "string"; });
       if (!klucze.length) { ustaw("W pliku nie ma danych aplikacji."); return; }
-      if (!window.confirm("Wczytać dane z pliku z dnia " + (o.data || "?") + "? Zastąpią dane WERSJI TESTOWEJ (Twoje prawdziwe dane zostaną bez zmian).")) { return; }
+      if (!window.confirm("Wczytać dane z pliku z dnia " + (o.data || "?") + "? Zastąpią dane na tym urządzeniu.")) { return; }
       KLUCZE.forEach(function (k) { try { window.localStorage.removeItem(k); } catch (e) { /* brak dostępu */ } });
       klucze.forEach(function (k) { lset(k, o.dane[k]); });
       window.location.reload();
@@ -90,7 +90,6 @@
   }
 
   function laduj() {
-    if (window.F360.tryb === "test") { return Promise.reject(new Error("wersja testowa bez chmury")); }
     if (fb) { return Promise.resolve(fb); }
     return Promise.all([import(SDK + "firebase-app.js"), import(SDK + "firebase-auth.js"), import(SDK + "firebase-firestore.js")]).then(function (m) {
       var app = m[0].initializeApp(KONFIG);
@@ -153,7 +152,6 @@
   }
 
   function zaloguj(email, haslo) {
-    if (window.F360.tryb === "test") { return; }
     if (!email || !haslo) { ustaw("Wpisz e-mail i hasło."); return; }
     ustaw("Logowanie…");
     laduj().then(function () {
@@ -223,9 +221,7 @@
     var plik = el("input", { type: "file", id: "chmura-plik", accept: ".json,application/json", style: "display:none" });
     plik.addEventListener("change", function () { if (plik.files && plik.files[0]) { import_(plik.files[0]); } });
     t.appendChild(plik);
-    if (window.F360.tryb === "test") {
-      t.appendChild(el("p", { class: "notka", id: "chmura-test", text: "Wersja testowa: chmura jest wyłączona. Dane testowe są oddzielne od prawdziwych." }));
-    } else if (uzytkownik) {
+    if (uzytkownik) {
       t.appendChild(el("p", { class: "notka", id: "chmura-konto", text: "Konto: " + (uzytkownik.email || "") }));
       t.appendChild(el("div", { class: "pasek" }, [
         el("button", { class: "przycisk", id: "chmura-synchr", text: "Synchronizuj teraz", onclick: function () { uzgodnij(); } }),
@@ -245,10 +241,10 @@
 
   function start() {
     panel = document.getElementById("chmura");
-    if (!panel || !window.F360 || window.F360.tryb !== "test") { return; }
+    if (!panel) { return; }
     rysuj();
     /* wcześniejsze logowanie zostaje pamiętane przez Firebase; ładujemy SDK tylko gdy wiemy, że było logowanie */
-    if (window.F360.tryb !== "test" && lget(K_SYNC) !== null) { laduj().catch(function () { /* brak internetu: aplikacja działa dalej */ }); }
+    if (lget(K_SYNC) !== null) { laduj().catch(function () { /* brak internetu: aplikacja działa dalej */ }); }
     window.setInterval(function () { if (uzytkownik && !zajety && brudne()) { uzgodnij(); } odswiezDiode(); }, 3000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden && uzytkownik) { uzgodnij(); } });
   }

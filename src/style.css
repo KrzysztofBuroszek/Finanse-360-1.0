@@ -171,8 +171,7 @@ html:not([data-motyw]) #app.t-miesiac{--akcent:#3f6f55;--akcent-tlo:#e9f2ed}
 .wybor-mies .siatka{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .wybor-mies .siatka button.aktywne{background:var(--akcent-tlo);border-color:var(--akcent);font-weight:600}
 
-/* Przebudowa: ekran Start i pasek wersji testowej */
-.baner-test{background:#fbe7b5;color:#5c4300;font-size:12px;font-weight:600;text-align:center;border-radius:8px;padding:4px 8px;margin-bottom:6px}
+/* Przebudowa: ekran Start i ekran startowy */
 .start{display:grid;grid-template-columns:1fr;gap:12px}
 @media (min-width:700px){ .start{grid-template-columns:1fr 1fr} }
 .start-kafel{border:1px solid var(--linia);border-radius:16px;background:var(--karta);display:flex;flex-direction:column;overflow:hidden}
