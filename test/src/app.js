@@ -2,8 +2,8 @@
   "use strict";
 
   /* Numer wersji: 0.<etap>.<kolejna paczka>. Zwiększany z każdą paczką z kodem. */
-  var WERSJA = "1.3-test4";
-  var DATA_WERSJI = "23.12.2026";
+  var WERSJA = "1.3-test5";
+  var DATA_WERSJI = "24.12.2026";
 
   /* Nawigacja (przebudowa): Start | Miesiąc | Plan roku | Majątek | Podsumowanie. Aplikacja otwiera się na Start.
      Zapamiętywana jest tylko ostatnia zakładka w każdej części (klucz f360_nav_v2); dane nie są tu dotykane. */
