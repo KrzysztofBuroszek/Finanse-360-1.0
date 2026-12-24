@@ -2,7 +2,7 @@
   "use strict";
 
   /* Numer wersji: 0.<etap>.<kolejna paczka>. Zwiększany z każdą paczką z kodem. */
-  var WERSJA = "1.3-test5";
+  var WERSJA = "1.3-test6";
   var DATA_WERSJI = "24.12.2026";
 
   /* Nawigacja (przebudowa): Start | Miesiąc | Plan roku | Majątek | Podsumowanie. Aplikacja otwiera się na Start.
@@ -106,6 +106,7 @@
     var opcje = null;
     if (nav.top === "plan") { opcje = { tryb: "plan", widoki: ["plan"] }; }
     window.F360[MODULY[id]].montuj(tresc, id === "zaplanowane" && opcje ? { tryb: opcje.tryb } : opcje);
+    app.appendChild(el("button", { class: "przycisk cichy ustawienia", id: "ustawienia", text: "⚙ Ustawienia", onclick: function () { window.F360.ustawienia(); } }));
     app.appendChild(el("div", { class: "wersja", id: "wersja", text: "Finanse 360 · wersja " + WERSJA + " · " + DATA_WERSJI }));
   }
 
