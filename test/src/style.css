@@ -1,7 +1,7 @@
 :root{
-  --bg:#eef1f5; --tekst:#2b3340; --cichy:#8a93a2; --linia:#dde2e9; --tlo-karty:#f7f8fa;
-  --akcent:#5b7fa6; --akcent-tlo:#eaf0f7; --ostrzez:#b4655f; --ostrzez-tlo:#f8ecea; --ok:#6f9a82;
-  --karta:#fff; --linia-ostrzez:#efd5d2; --ok-tlo:#edf5f0; --zero:#c3c9d3;
+  --bg:#eef1f5; --tekst:#2b3340; --cichy:#5f6878; --linia:#dde2e9; --tlo-karty:#f7f8fa;
+  --akcent:#48698f; --akcent-tlo:#eaf0f7; --ostrzez:#b4655f; --ostrzez-tlo:#f8ecea; --ok:#3f6f55;
+  --karta:#fff; --linia-ostrzez:#efd5d2; --ok-tlo:#edf5f0; --zero:#6b7280;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -157,7 +157,7 @@ textarea:focus{outline:2px solid var(--akcent-tlo);border-color:var(--akcent)}
 /* 1.1: przypięty nagłówek z paskami i kolor akcentu Real */
 .naglowek{position:sticky;top:0;z-index:20;background:var(--bg);padding-top:calc(env(safe-area-inset-top) + 16px);margin-bottom:12px;box-shadow:0 1px 0 var(--linia)}
 .naglowek .okna{margin-bottom:0}
-html:not([data-motyw]) #app.t-miesiac{--akcent:#6f9a82;--akcent-tlo:#e9f2ed}
+html:not([data-motyw]) #app.t-miesiac{--akcent:#3f6f55;--akcent-tlo:#e9f2ed}
 
 /* 1.2: wybór miesiąca i przycisk Dziś */
 .nawig .tytul.wybor{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -228,10 +228,10 @@ html:not([data-motyw]) #app.t-miesiac{--akcent:#6f9a82;--akcent-tlo:#e9f2ed}
 .leg i{width:12px;height:12px;border-radius:3px;flex:none}
 
 /* Etap 5: motywy (Classic = wartości z :root) */
-html[data-motyw="seansik"]{--bg:#121212;--tekst:#f2f2f2;--cichy:#a0a0a0;--linia:#333333;--tlo-karty:#2a2a2a;--akcent:#ffb000;--akcent-tlo:rgba(255,176,0,.14);--ostrzez:#ff8a80;--ostrzez-tlo:#3a2020;--ok:#2ecc71;--karta:#1e1e1e;--linia-ostrzez:#5a3030;--ok-tlo:#173324;--zero:#5c5c5c;color-scheme:dark;}
-html[data-motyw="miejski"]{--bg:#F6F8FB;--tekst:#0F172A;--cichy:#475569;--linia:#DCE3EC;--tlo-karty:#EEF2F6;--akcent:#0F2942;--akcent-tlo:#E2E8F0;--ostrzez:#b42318;--ostrzez-tlo:#fef2f2;--ok:#0D9488;--karta:#FFFFFF;--linia-ostrzez:#f5c6c2;--ok-tlo:#e3f4f2;--zero:#b8c2cf;}
-html[data-motyw="stone"]{--bg:#F4F1EA;--tekst:#26231F;--cichy:#5E584E;--linia:#E2DBD0;--tlo-karty:#EAE5DA;--akcent:#B4553B;--akcent-tlo:rgba(180,85,59,.12);--ostrzez:#A33A2E;--ostrzez-tlo:#F6E7E2;--ok:#5B7C4A;--karta:#FCFAF6;--linia-ostrzez:#e6c3bb;--ok-tlo:#e9efe3;--zero:#c4bcae;}
-html[data-motyw="cityrt"]{--bg:#F3EDE0;--tekst:#2A2320;--cichy:#4A403A;--linia:#E9D9C8;--tlo-karty:#E8DCC9;--akcent:#C8431D;--akcent-tlo:rgba(200,67,29,.14);--ostrzez:#B3261E;--ostrzez-tlo:#FBE9E4;--ok:#1B7F79;--karta:#FFF7EE;--linia-ostrzez:#efc4bb;--ok-tlo:#e2efe9;--zero:#c2b2a0;}
+html[data-motyw="seansik"]{--bg:#121212;--tekst:#f2f2f2;--cichy:#a0a0a0;--linia:#333333;--tlo-karty:#2a2a2a;--akcent:#ffb000;--akcent-tlo:rgba(255,176,0,.14);--ostrzez:#ff8a80;--ostrzez-tlo:#3a2020;--ok:#2ecc71;--karta:#1e1e1e;--linia-ostrzez:#5a3030;--ok-tlo:#173324;--zero:#9a9a9a;color-scheme:dark;}
+html[data-motyw="miejski"]{--bg:#F6F8FB;--tekst:#0F172A;--cichy:#475569;--linia:#DCE3EC;--tlo-karty:#EEF2F6;--akcent:#0F2942;--akcent-tlo:#E2E8F0;--ostrzez:#b42318;--ostrzez-tlo:#fef2f2;--ok:#0D9488;--karta:#FFFFFF;--linia-ostrzez:#f5c6c2;--ok-tlo:#e3f4f2;--zero:#64748B;}
+html[data-motyw="stone"]{--bg:#F4F1EA;--tekst:#26231F;--cichy:#5E584E;--linia:#E2DBD0;--tlo-karty:#EAE5DA;--akcent:#96462F;--akcent-tlo:rgba(180,85,59,.12);--ostrzez:#A33A2E;--ostrzez-tlo:#F6E7E2;--ok:#5B7C4A;--karta:#FCFAF6;--linia-ostrzez:#e6c3bb;--ok-tlo:#e9efe3;--zero:#6f685d;}
+html[data-motyw="cityrt"]{--bg:#F3EDE0;--tekst:#2A2320;--cichy:#4A403A;--linia:#E9D9C8;--tlo-karty:#E8DCC9;--akcent:#9C3215;--akcent-tlo:rgba(200,67,29,.14);--ostrzez:#B3261E;--ostrzez-tlo:#FBE9E4;--ok:#1B7F79;--karta:#FFF7EE;--linia-ostrzez:#efc4bb;--ok-tlo:#e2efe9;--zero:#74685c;}
 :where(html[data-motyw]) button{color:var(--tekst)}
 html[data-motyw] .zakladki button.aktywna{background:var(--karta);color:var(--akcent)}
 html[data-motyw="seansik"] .zakladki button.aktywna{background:var(--akcent);color:#121212}
