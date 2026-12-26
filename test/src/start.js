@@ -39,9 +39,10 @@
   }
 
   var WYJASNIENIA = {
-    miesiac: "Suma wydatków stałych z tego miesiąca, których jeszcze nie odhaczono jako zapłacone.",
-    plan: "O ile kwoty z „Przeznaczenia dochodu” w tym miesiącu są większe niż dochód.",
+    stale: "Suma wydatków stałych z tego miesiąca, których jeszcze nie odhaczono jako zapłacone.",
+    zapl: "Suma wydatków zaplanowanych na ten miesiąc, jeszcze niewykonanych.",
     majatek: "Saldo Poduszki: saldo początkowe plus wpłaty minus wypłaty. To nie są pieniądze na bieżące wydatki.",
+    pojazdy: "Suma kosztów wszystkich pojazdów w wybranym roku.",
     podsumowanie: "Dochody minus wydatki stałe, wpłaty, inwestycje, poduszka i pojazdy. „Prognoza” oznacza, że część kwot pochodzi z planu."
   };
 
@@ -63,7 +64,6 @@
     var F = window.F360;
     var c = czas();
     var y = c.rok, m = c.miesiac;
-    var STALE = [["Dochody", "dochody"], ["Wydatki stałe", "wydatki-stale"], ["Zaplanowane", "zaplanowane"]];
     kontener.innerHTML = "";
     kontener.appendChild(el("div", { class: "nawig" }, [
       el("button", { "aria-label": "Poprzedni miesiąc", text: "‹", onclick: function () { przesun(-1); } }),
@@ -73,8 +73,6 @@
 
     var stale = F.wydatkiStale.podsumowanie(y, m);
     var zapl = F.zaplanowane.doWykonania(y, m);
-    var niedobory = F.dochody.niedobory(y);
-    var ileNiedoborow = niedobory.filter(function (v) { return v > 0.004; }).length;
     var pd = F.poduszka.stanKonta();
     var pf = F.inwestycje.stanPortfela();
     var poj = 0;
@@ -85,19 +83,17 @@
     }
     var mies = F.podsumowanie.dane(y, m);
 
+    F.miesiac.skrot(kontener, y, m);
     kontener.appendChild(el("div", { class: "start" }, [
-      kafel("miesiac", "Miesiąc", "miesiac", "Do zapłaty (wydatki stałe)", zl(stale.doZaplaty), "", [
-        stale.niezaplacone ? "Niezapłacone pozycje: " + stale.niezaplacone : "Wszystko zapłacone",
-        "Zaplanowane do wykonania: " + zl(zapl)
-      ], STALE.concat([["Oszczędności", "oszczednosci"], ["Pojazdy", "pojazdy"]])),
-      kafel("plan", "Plan roku", "plan", "Niedobór w planie miesiąca", niedobory[m] > 0.004 ? zl(niedobory[m]) : "brak", niedobory[m] > 0.004 ? "uwaga" : "", [
-        "Miesiące z niedoborem w " + y + ": " + ileNiedoborow
-      ], STALE),
-      kafel("majatek", "Majątek", "majatek", "Poduszka – uzbierano", zl(pd.uzbierano), "", [
+      kafel("stale", "Wydatki stałe", "wydatki-stale", "Do zapłaty", zl(stale.doZaplaty), "", [
+        stale.niezaplacone ? "Niezapłacone pozycje: " + stale.niezaplacone : "Wszystko zapłacone"
+      ], []),
+      kafel("zapl", "Zaplanowane", "zaplanowane", "Do wykonania", zl(zapl), "", [], []),
+      kafel("majatek", "Oszczędności", "oszczednosci", "Poduszka – uzbierano", zl(pd.uzbierano), "", [
         pd.cel > 0 ? (pd.uzbierano >= pd.cel ? "Cel " + zl(pd.cel) + " osiągnięty" : "Do celu brakuje " + zl(pd.cel - pd.uzbierano)) : "Cel nie jest ustawiony",
-        "Inwestycje – wpłacono: " + zl(pf.wydano) + (pf.wartosc !== null ? " · wartość " + zl(pf.wartosc) : ""),
-        "Koszty pojazdów w " + y + ": " + zl(poj)
-      ], [["Inwestycje", "inwestycje"], ["Poduszka", "poduszka"], ["Pojazdy", "pojazdy"]]),
+        "Inwestycje – wpłacono: " + zl(pf.wydano) + (pf.wartosc !== null ? " · wartość " + zl(pf.wartosc) : "")
+      ], [["Inwestycje", "inwestycje"], ["Poduszka", "poduszka"]]),
+      kafel("pojazdy", "Pojazdy", "pojazdy", "Koszty w " + y, zl(poj), "", [], []),
       kafel("podsumowanie", "Podsumowanie", "podsumowanie", "Wynik miesiąca" + (mies.prognoza ? " (prognoza)" : ""), znak(mies.wynik), mies.wynik < -0.004 ? "uwaga" : "", [
         "Wynik roku " + y + ": " + znak(rokWynik)
       ], [])

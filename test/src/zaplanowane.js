@@ -166,10 +166,14 @@
   }
 
   var glebokosc = 0;
+  /* Czy rok ma cokolwiek do policzenia: zapisane wpłaty albo wydatki. */
+  function maDane(y) {
+    return !!stan.lata[y] || stan.wydatki.some(function (w) { return !w.archiwum && w.wyst.some(function (o) { return o.rok === y; }); });
+  }
   function saldoPoczatkowe(y) {
     var d = rokDane(y);
     if (d.saldoPocz !== null) { return d.saldoPocz; }
-    if (stan.lata[y - 1] && glebokosc < 6) {
+    if (maDane(y - 1) && glebokosc < 6) {
       glebokosc++;
       var w = oblicz(y - 1).saldo[11];
       glebokosc--;
@@ -329,7 +333,7 @@
     kont.appendChild(nawigacja("Rok " + ui.rok, function () { ui.rok--; przerysuj(); }, function () { ui.rok++; przerysuj(); }));
     if (ui.formularz && ui.formularz.tryb === "nowy") { kont.appendChild(formularzWydatku(null)); }
     else {
-      kont.appendChild(el("p", { class: "notka", id: "dodano", text: ui.komunikatDodano || "Wydatek zapisany. Zobaczysz go w REAL → Miesiąc." }));
+      kont.appendChild(el("p", { class: "notka", id: "dodano", text: ui.komunikatDodano || "Wydatek zapisany. Zobaczysz go w Zaplanowane → Miesiąc." }));
     }
     kont.appendChild(el("div", { class: "pasek" }, [
       el("button", { class: "przycisk", id: "dodaj-wydatek", text: "+ Dodaj wydatek", onclick: function () { ui.formularz = { tryb: "nowy" }; ui.korekta = false; przerysuj(); } }),
@@ -512,7 +516,7 @@
         });
       });
       zapisz();
-      L.komunikat = "Dodano " + doDodania.length + " " + (doDodania.length === 1 ? "wydatek" : "wydatków") + " (" + liczbaPozycji + " " + (liczbaPozycji === 1 ? "pozycja" : "pozycji") + ") do roku " + y + ". Zobaczysz je w REAL → Miesiąc.";
+      L.komunikat = "Dodano " + doDodania.length + " " + (doDodania.length === 1 ? "wydatek" : "wydatków") + " (" + liczbaPozycji + " " + (liczbaPozycji === 1 ? "pozycja" : "pozycji") + ") do roku " + y + ". Zobaczysz je w Zaplanowane → Miesiąc.";
       L.tekst = ""; L.podglad = null;
       przerysuj();
     } });
@@ -791,7 +795,7 @@
       });
       rekord.wyst = zostaje;
       ui.formularz = null; ui.wartosciForm = null; ui.nowaKat = false;
-      ui.komunikatDodano = "Zapisano „" + n + "”: " + zl(k) + ", " + mies.length + " " + (mies.length === 1 ? "miesiąc" : "mies.") + ". Zobaczysz go w REAL → Miesiąc.";
+      ui.komunikatDodano = "Zapisano „" + n + "”: " + zl(k) + ", " + mies.length + " " + (mies.length === 1 ? "miesiąc" : "mies.") + ". Zobaczysz go w Zaplanowane → Miesiąc.";
       zapisz(); przerysuj();
     } });
 
@@ -981,6 +985,12 @@
       return zaokragl(s);
     },
     /* Wpłata obowiązująca w miesiącu. Tylko odczyt: dla roku bez żadnych danych zwraca 0 i niczego nie tworzy. */
-    wplata: function (y, m) { return stan.lata[y] ? oblicz(y).wplata[m] : 0; }
+    wplata: function (y, m) {
+      if (!maDane(y)) { return 0; }
+      var byly = Object.keys(stan.lata);
+      var w = oblicz(y).wplata[m];
+      Object.keys(stan.lata).forEach(function (r) { if (byly.indexOf(r) < 0) { delete stan.lata[r]; } });
+      return w;
+    }
   };
 })();

@@ -2,20 +2,23 @@
   "use strict";
 
   /* Numer wersji: 0.<etap>.<kolejna paczka>. Zwiększany z każdą paczką z kodem. */
-  var WERSJA = "1.3-test7";
-  var DATA_WERSJI = "24.12.2026";
+  var WERSJA = "1.4-test1";
+  var DATA_WERSJI = "26.12.2026";
 
-  /* Nawigacja (przebudowa): Start | Miesiąc | Plan roku | Majątek | Podsumowanie. Aplikacja otwiera się na Start.
-     Zapamiętywana jest tylko ostatnia zakładka w każdej części (klucz f360_nav_v2); dane nie są tu dotykane. */
+  /* Nawigacja 1.4: jeden poziom według tematu; „Plan roku” osobno na dole. Zapamiętywane są tylko podzakładki (f360_nav_v2). */
   var KLUCZ_NAW = "f360_nav_v2";
   var STALE_I_DOCHODY = [{ id: "dochody", nazwa: "Dochody" }, { id: "wydatki-stale", nazwa: "Wydatki stałe" }, { id: "zaplanowane", nazwa: "Zaplanowane" }];
   var NAW = [
     { id: "start", nazwa: "Start", pod: null },
-    { id: "miesiac", nazwa: "Miesiąc", pod: null },
-    { id: "plan", nazwa: "Plan roku", pod: STALE_I_DOCHODY },
-    { id: "majatek", nazwa: "Majątek", pod: [{ id: "inwestycje", nazwa: "Inwestycje" }, { id: "poduszka", nazwa: "Poduszka" }, { id: "pojazdy", nazwa: "Pojazdy" }] },
-    { id: "podsumowanie", nazwa: "Podsumowanie", pod: null }
+    { id: "dochody", nazwa: "Dochody", pod: null },
+    { id: "wydatki-stale", nazwa: "Wydatki stałe", pod: null },
+    { id: "zaplanowane", nazwa: "Zaplanowane", pod: null },
+    { id: "pojazdy", nazwa: "Pojazdy", pod: null },
+    { id: "oszczednosci", nazwa: "Oszczędności", pod: [{ id: "inwestycje", nazwa: "Inwestycje" }, { id: "poduszka", nazwa: "Poduszka" }] },
+    { id: "podsumowanie", nazwa: "Podsumowanie", pod: null },
+    { id: "plan", nazwa: "Plan roku", pod: STALE_I_DOCHODY }
   ];
+  var menuOtwarte = false;
   var MODULY = { "start": "start", "miesiac": "miesiac", "dochody": "dochody", "wydatki-stale": "wydatkiStale", "zaplanowane": "zaplanowane", "pojazdy": "pojazdy", "inwestycje": "inwestycje", "poduszka": "poduszka", "podsumowanie": "podsumowanie" };
   var nav = wczytajNaw();
 
@@ -35,7 +38,7 @@
     var zapis = {};
     try { zapis = JSON.parse(window.localStorage.getItem(KLUCZ_NAW)) || {}; } catch (e) { zapis = {}; }
     var n = { top: "start", pod: {} };
-    ["plan", "majatek"].forEach(function (t) { n.pod[t] = poprawnePod(t, zapis[t]); });
+    ["plan", "oszczednosci"].forEach(function (t) { n.pod[t] = poprawnePod(t, zapis[t]); });
     return n;
   }
 
@@ -47,9 +50,8 @@
 
   /* Przejście do części aplikacji i (opcjonalnie) jej zakładki. */
   function idz(top, pod) {
-    nav.top = top;
-    if (pod && top === "miesiac") { window.F360.miesiac.otworz(pod); }
-    else if (pod) { nav.pod[top] = poprawnePod(top, pod); }
+    nav.top = top; menuOtwarte = false;
+    if (pod) { nav.pod[top] = poprawnePod(top, pod); }
     zapiszNaw(); window.scrollTo(0, 0); rysuj();
   }
 
@@ -64,58 +66,59 @@
     return e;
   }
 
-  function wysrodkuj(pasek) {
-    var akt = pasek.querySelector("button.aktywne");
-    if (akt) { pasek.scrollLeft = Math.max(0, akt.offsetLeft - (pasek.clientWidth - akt.offsetWidth) / 2); }
-  }
-
   function rysuj() {
     var app = document.getElementById("app");
     app.innerHTML = "";
     app.className = "t-" + nav.top;
-    /* Oba paski są w jednym nagłówku przypiętym u góry ekranu (1.1). */
-    var naglowek = el("div", { class: "naglowek", id: "naglowek" });
+    var p = pozycja(nav.top);
+    var naglowek = el("div", { class: "naglowek" + (menuOtwarte ? " otwarte" : ""), id: "naglowek" });
     app.appendChild(naglowek);
     naglowek.appendChild(el("div", { class: "baner-test", id: "baner-test", text: "WERSJA TESTOWA · osobne dane · chmura wyłączona" }));
-    var pasek = el("div", { class: "okna", id: "pasek-glowny" });
+    naglowek.appendChild(el("button", {
+      class: "menu-guzik", id: "menu-guzik", "aria-expanded": String(menuOtwarte), text: "☰  " + p.nazwa,
+      onclick: function () { menuOtwarte = !menuOtwarte; rysuj(); }
+    }));
+    var menu = el("nav", { class: "menu", id: "pasek-glowny" });
     NAW.forEach(function (o) {
-      pasek.appendChild(el("button", {
-        class: o.id === nav.top ? "aktywne" : "", "data-okno": o.id,
-        text: o.nazwa,
+      menu.appendChild(el("button", {
+        class: (o.id === nav.top ? "aktywne" : "") + (o.id === "plan" ? " menu-plan" : ""), "data-okno": o.id, text: o.nazwa,
         onclick: function () { idz(o.id); }
       }));
     });
-    naglowek.appendChild(pasek);
-    /* Paski są jednowierszowe; gdy nie mieszczą się (wąski telefon), przewijają się, a aktywna pozycja jest widoczna. */
-    wysrodkuj(pasek);
-    var p = pozycja(nav.top);
+    naglowek.appendChild(menu);
+    var strona = el("div", { class: "strona" });
+    app.appendChild(strona);
+    if (nav.top === "plan") { strona.appendChild(el("div", { class: "baner-plan", id: "baner-plan", text: "PLANUJESZ" })); }
     if (p.pod) {
-      var pod = el("div", { class: "okna podokna", id: "pasek-pod" });
+      var pod = el("div", { class: "podmenu", id: "pasek-pod" });
       p.pod.forEach(function (o) {
         pod.appendChild(el("button", {
           class: o.id === nav.pod[nav.top] ? "aktywne" : "", "data-pod": o.id, text: o.nazwa,
           onclick: function () { nav.pod[nav.top] = o.id; zapiszNaw(); rysuj(); }
         }));
       });
-      naglowek.appendChild(pod);
-      wysrodkuj(pod);
+      strona.appendChild(pod);
+    } else if (nav.top !== "start") {
+      strona.appendChild(el("h1", { class: "tytul-strony", text: p.nazwa }));
     }
-    var tresc = el("div", { class: p.pod ? "tresc tresc-pod" : "tresc" });
-    app.appendChild(tresc);
+    var tresc = el("div", { class: "tresc tresc-pod" });
+    strona.appendChild(tresc);
     var id = lisc();
-    var opcje = null;
-    if (nav.top === "plan") { opcje = { tryb: "plan", widoki: ["plan"] }; }
-    window.F360[MODULY[id]].montuj(tresc, id === "zaplanowane" && opcje ? { tryb: opcje.tryb } : opcje);
-    app.appendChild(el("button", { class: "przycisk cichy ustawienia", id: "ustawienia", text: "⚙ Ustawienia", onclick: function () { window.F360.ustawienia(); } }));
-    app.appendChild(el("div", { class: "wersja", id: "wersja", text: "Finanse 360 · wersja " + WERSJA + " · " + DATA_WERSJI }));
+    var opcje;
+    if (nav.top === "plan") { opcje = id === "zaplanowane" ? { tryb: "plan" } : { tryb: "plan", widoki: ["plan"] }; }
+    else if (id === "zaplanowane") { opcje = { tryb: "real" }; }
+    else if (id === "dochody" || id === "wydatki-stale") { opcje = { tryb: "real", widoki: ["miesiac", "rok"] }; }
+    window.F360[MODULY[id]].montuj(tresc, opcje);
+    strona.appendChild(el("button", { class: "przycisk cichy ustawienia", id: "ustawienia", text: "⚙ Ustawienia", onclick: function () { window.F360.ustawienia(); } }));
+    strona.appendChild(el("div", { class: "wersja", id: "wersja", text: "Finanse 360 · wersja " + WERSJA + " · " + DATA_WERSJI }));
   }
 
   window.F360 = window.F360 || {};
   window.F360.idz = idz;
   /* Pozwala jednemu oknu przełączyć aplikację na inne (np. z Dochodów do Wydatków stałych). */
   window.F360.przejdzDo = function (id, tryb) {
-    if (id === "dochody" || id === "wydatki-stale" || id === "zaplanowane") { idz(tryb === "plan" ? "plan" : "miesiac", id); }
-    else if (id === "inwestycje" || id === "poduszka" || id === "pojazdy") { idz("majatek", id); }
+    if (tryb === "plan") { idz("plan", id); }
+    else if (id === "inwestycje" || id === "poduszka") { idz("oszczednosci", id); }
     else { idz(pozycja(id) ? id : "start"); }
   };
 
@@ -158,6 +161,8 @@
   function dekoruj() {
     var app = document.getElementById("app");
     if (!app) { return; }
+    var bp = document.getElementById("baner-plan");
+    if (bp && window.F360.czas && bp.textContent !== "PLANUJESZ " + window.F360.czas.rok) { bp.textContent = "PLANUJESZ " + window.F360.czas.rok; }
     var d = new Date();
     Array.prototype.forEach.call(app.querySelectorAll(".nawig .tytul"), function (t) {
       if (t.getAttribute("data-wybor")) { return; }

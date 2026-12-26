@@ -171,8 +171,7 @@ html:not([data-motyw]) #app.t-miesiac{--akcent:#3f6f55;--akcent-tlo:#e9f2ed}
 .wybor-mies .siatka{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .wybor-mies .siatka button.aktywne{background:var(--akcent-tlo);border-color:var(--akcent);font-weight:600}
 
-/* Przebudowa: ekran Start i pasek wersji testowej */
-.baner-test{background:#fbe7b5;color:#5c4300;font-size:12px;font-weight:600;text-align:center;border-radius:8px;padding:4px 8px;margin-bottom:6px}
+/* Przebudowa: ekran Start i ekran startowy */
 .start{display:grid;grid-template-columns:1fr;gap:12px}
 @media (min-width:700px){ .start{grid-template-columns:1fr 1fr} }
 .start-kafel{border:1px solid var(--linia);border-radius:16px;background:var(--karta);display:flex;flex-direction:column;overflow:hidden}
@@ -241,3 +240,43 @@ html[data-motyw="seansik"] .zakladki button.aktywna{background:var(--akcent);col
 .motyw-wybor[aria-pressed="true"]{border:2px solid var(--akcent);font-weight:600}
 .probka{width:28px;height:28px;border-radius:50%;border:1px solid var(--linia);flex:none}
 .info-okno{max-height:100%;overflow:auto;color:var(--tekst)}
+
+/* 1.4-test1: menu według tematu, obramowania, większa czcionka na iPadzie */
+.baner-test{background:#fbe7b5;color:#5c4300;font-size:12px;font-weight:600;text-align:center;border-radius:8px;padding:4px 8px;margin-bottom:6px}
+:root{--ramka:#9aa5b5}
+html[data-motyw]{--ramka:color-mix(in srgb,var(--tekst) 35%,var(--karta))}
+#app h1,.tresc-pod h1{display:none}
+#app h1.tytul-strony{display:block;font-size:22px}
+.menu-guzik{width:100%;text-align:left;border:2px solid var(--ramka);background:var(--karta);color:var(--tekst);border-radius:12px;padding:10px 14px;font:inherit;font-weight:600;margin-bottom:8px;cursor:pointer}
+.menu{display:none;flex-direction:column;gap:4px;padding-bottom:8px;max-height:75vh;overflow:auto}
+.naglowek.otwarte .menu{display:flex}
+.menu button{border:1px solid var(--linia);background:var(--karta);color:var(--tekst);border-radius:10px;padding:12px 14px;font:inherit;text-align:left;cursor:pointer}
+.menu button.aktywne,.podmenu button.aktywne{background:var(--akcent);border-color:var(--akcent);color:var(--karta);font-weight:700}
+.menu button.menu-plan{margin-top:14px;border:2px dashed var(--akcent)}
+.podmenu{display:flex;gap:6px;margin-bottom:12px}
+.podmenu button{flex:1;border:2px solid var(--ramka);background:var(--karta);color:var(--tekst);border-radius:10px;padding:10px 4px;font:inherit;font-size:14px;cursor:pointer}
+.baner-plan{background:var(--akcent);color:var(--karta);font-size:20px;font-weight:800;letter-spacing:.08em;text-align:center;border-radius:12px;padding:12px;margin-bottom:12px}
+html:not([data-motyw]) #app.t-plan{--akcent:#8a5a00;--akcent-tlo:#fbf0d8;--ramka:#b8955a}
+.karta,details.kategoria,.tabela-roku-opak,.start-kafel{border:2px solid var(--ramka)}
+details.kategoria summary{background:var(--akcent-tlo);border-bottom:1px solid var(--ramka)}
+.karta > h2:first-child,.karta > .wiersz:first-child > h2{color:var(--tekst)}
+.tresc .karta[data-kat] > .wiersz:first-child{background:var(--akcent-tlo);margin:-14px -14px 4px;padding:8px 14px;border-radius:14px 14px 0 0;border-bottom:2px solid var(--ramka)}
+.tresc .karta[data-kat] > .wiersz:first-child h2{margin:0;flex:1}
+.tabela-roku th,.tabela-roku td{border-right:1px solid var(--linia)}
+.tabela-roku th{border-bottom:2px solid var(--ramka)}
+.tabela-planu .nz{min-width:190px}
+.tabela-planu input.w-miesiacu,.tabela-planu input.kwota{width:72px;padding:6px;text-align:right}
+.tabela-planu .nazwa-pozycji{width:100%}
+.tabela-planu .wiersz-kat td{background:var(--tlo-karty);font-weight:700;border-top:2px solid var(--ramka)}
+.tabela-planu .domyslna{background:var(--akcent-tlo)}
+@media (min-width:700px){
+  #app{display:flex;gap:18px;align-items:flex-start;max-width:1500px}
+  .naglowek{flex:0 0 210px;align-self:flex-start;box-shadow:none;margin:0;max-height:100vh;overflow:auto}
+  .menu{display:flex;max-height:none;overflow:visible}
+  .menu-guzik{display:none}
+  .menu button{font-size:19px;padding:14px}
+  .strona{flex:1;min-width:0;padding-top:calc(env(safe-area-inset-top) + 16px)}
+  .tresc,.podmenu,.baner-plan,.tytul-strony{zoom:1.15}
+  .info-okno{font-size:18px}
+}
+@media (min-width:700px){ .chmura{max-width:1500px;padding-left:228px} }

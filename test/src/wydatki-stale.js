@@ -447,6 +447,46 @@
 
   /* ---------- plan roku: kwoty domyślne pozycji ---------- */
 
+  var SZEROKI = window.matchMedia("(min-width:700px)");
+  if (SZEROKI.addEventListener) { SZEROKI.addEventListener("change", function () { if (ui.widok === "plan" && kontener && kontener.isConnected) { przerysuj(); } }); }
+
+  function tabelaPlanu() {
+    var y = ui.rok;
+    var glowa = el("tr", null, [el("th", { class: "nz", text: "Pozycja" }), el("th", { text: "Co miesiąc" })]);
+    MIESIACE.forEach(function (n) { glowa.appendChild(el("th", { text: n.slice(0, 3) })); });
+    glowa.appendChild(el("th", { text: "Rok" }));
+    var t = el("table", { class: "tabela-roku tabela-planu" }, [glowa]);
+    stan.kategorie.forEach(function (k) {
+      var poz = stan.pozycje.filter(function (p) { return p.kat === k.id && !p.pozyczka; });
+      var suma = 0;
+      var mies = MIESIACE.map(function () { return 0; });
+      poz.forEach(function (p) { suma += p.kwota || 0; MIESIACE.forEach(function (n, m) { mies[m] += plan(p, y, m); }); });
+      var g = el("tbody", { "data-kat": k.nazwa });
+      var tr = el("tr", { class: "wiersz-kat" }, [el("td", { class: "nz", text: k.nazwa }), el("td", { class: "kat-suma", text: zl(suma) })]);
+      mies.forEach(function (v) { tr.appendChild(el("td", { text: zl(zaokragl(v)) })); });
+      tr.appendChild(el("td", { class: "rok-suma", text: zl(zaokragl(mies.reduce(function (a, b) { return a + b; }, 0))) }));
+      g.appendChild(tr);
+      poz.forEach(function (p) {
+        var n = poleTekstu(p.nazwa, "Nazwa pozycji");
+        n.className = "nazwa-pozycji";
+        n.addEventListener("change", function () { var x = n.value.trim(); if (x) { p.nazwa = x; zapisz(); } przerysuj(); });
+        var w = el("tr", { class: "pozycja" }, [el("td", { class: "nz" }, [n]), el("td", { class: "domyslna" }, [poleKwoty(p.kwota, function (v) { p.kwota = v === null ? 0 : v; zapisz(); przerysuj(); }, "Plan na miesiąc: " + p.nazwa)])]);
+        var rocznie = 0;
+        MIESIACE.forEach(function (nazwa, m) {
+          rocznie += plan(p, y, m);
+          w.appendChild(el("td", null, [poleKwoty(plan(p, y, m), function (v) { zapytajOZakres(p, y, m, v); }, p.nazwa + " " + nazwa, "w-miesiacu")]));
+        });
+        w.appendChild(el("td", { class: "rok-suma", text: zl(zaokragl(rocznie)) }));
+        g.appendChild(w);
+      });
+      t.appendChild(g);
+    });
+    var opak = el("div", { class: "tabela-roku-opak opak-planu" }, [t]);
+    opak.addEventListener("scroll", function () { ui.przewin = opak.scrollLeft; });
+    window.setTimeout(function () { opak.scrollLeft = ui.przewin || 0; }, 0);
+    return opak;
+  }
+
   function widokPlanu() {
     var kont = el("div");
     kont.appendChild(nawigacja("Plan " + ui.rok, function () { ui.rok--; przerysuj(); }, function () { ui.rok++; przerysuj(); }));
@@ -472,9 +512,10 @@
     kont.appendChild(el("div", { class: "karta" }, [
       el("div", { class: "wiersz" }, [el("div", { class: "nazwa", text: "Plan miesięczny razem" }), el("strong", { class: "s-plan-razem", text: zl(razem) })]),
       el("div", { class: "wiersz" }, [el("div", { class: "nazwa", text: "Plan roczny razem" }), el("strong", { text: zl(razem * 12) })]),
-      el("p", { class: "notka", text: "Kwota domyślna na każdy miesiąc. Nie zmienia kwot wpisanych ręcznie w pojedynczych miesiącach. Kwotę w konkretnym miesiącu zmienisz pod „Miesiące”. Raty pożyczek ustawiasz w oknie Miesiąc." })
+      el("p", { class: "notka" }, [el("span", { text: "Jak działają kwoty" }), window.F360.info("Plan wydatków stałych", "„Co miesiąc” to kwota domyślna. Nie zmienia kwot wpisanych ręcznie w pojedynczych miesiącach. Raty pożyczek ustawiasz w menu Wydatki stałe.")])
     ]));
-    bloki.forEach(function (b) { kont.appendChild(b); });
+    if (SZEROKI.matches) { kont.appendChild(tabelaPlanu()); }
+    else { bloki.forEach(function (b) { kont.appendChild(b); }); }
     return kont;
   }
 
@@ -537,7 +578,7 @@
         t.appendChild(tr);
       });
     });
-    var karta = el("div", { class: "karta", id: "zaplacone-rok" }, [el("h2", { text: "Zapłacone wydatki stałe " + y }, [window.F360.info("Zapłacone wydatki stałe", "Tu poprawiasz kwoty już zapłacone. Nowe płatności odhaczasz w oknie Miesiąc.")])]);
+    var karta = el("div", { class: "karta", id: "zaplacone-rok" }, [el("h2", { text: "Zapłacone wydatki stałe " + y }, [window.F360.info("Zapłacone wydatki stałe", "Tu poprawiasz kwoty już zapłacone. Nowe płatności odhaczasz w menu Wydatki stałe.")])]);
     karta.appendChild(ile ? el("div", { class: "tabela-roku-opak" }, [t]) : el("div", { class: "puste", text: "Nic jeszcze nie zapłacono." }));
     return karta;
   }
