@@ -450,6 +450,17 @@
   var SZEROKI = window.matchMedia("(min-width:700px)");
   if (SZEROKI.addEventListener) { SZEROKI.addEventListener("change", function () { if (ui.widok === "plan" && kontener && kontener.isConnected) { przerysuj(); } }); }
 
+  /* Zwinięte kategorie w Planie roku: tylko widok, nic nie jest zapisywane. */
+  var zwiniete = {};
+  function guzikZwin(k) {
+    return el("button", { class: "zwin", "data-zwin": k.nazwa, "aria-expanded": String(!zwiniete[k.id]), text: (zwiniete[k.id] ? "▸ " : "▾ ") + k.nazwa, onclick: function () { zwiniete[k.id] = !zwiniete[k.id]; przerysuj(); } });
+  }
+  function rocznieKat(poz) {
+    var s = 0;
+    poz.forEach(function (p) { for (var m = 0; m < 12; m++) { s += plan(p, ui.rok, m); } });
+    return s;
+  }
+
   function tabelaPlanu() {
     var y = ui.rok;
     var glowa = el("tr", null, [el("th", { class: "nz", text: "Pozycja" }), el("th", { text: "Co miesiąc" })]);
@@ -462,7 +473,8 @@
       var mies = MIESIACE.map(function () { return 0; });
       poz.forEach(function (p) { suma += p.kwota || 0; MIESIACE.forEach(function (n, m) { mies[m] += plan(p, y, m); }); });
       var g = el("tbody", { "data-kat": k.nazwa });
-      var tr = el("tr", { class: "wiersz-kat" }, [el("td", { class: "nz", text: k.nazwa }), el("td", { class: "kat-suma", text: zl(suma) })]);
+      var tr = el("tr", { class: "wiersz-kat" }, [el("td", { class: "nz" }, [guzikZwin(k)]), el("td", { class: "kat-suma", text: zl(suma) })]);
+      if (zwiniete[k.id]) { g.className = "zwiniete"; }
       mies.forEach(function (v) { tr.appendChild(el("td", { text: zl(zaokragl(v)) })); });
       tr.appendChild(el("td", { class: "rok-suma", text: zl(zaokragl(mies.reduce(function (a, b) { return a + b; }, 0))) }));
       g.appendChild(tr);
@@ -498,7 +510,8 @@
       poz.forEach(function (p) { suma += p.kwota || 0; });
       razem += suma;
       var karta = el("div", { class: "karta", "data-kat": k.nazwa });
-      karta.appendChild(el("div", { class: "wiersz" }, [el("h2", { text: k.nazwa }), el("strong", { class: "kat-suma", text: zl(suma) })]));
+      karta.appendChild(el("div", { class: "wiersz" }, [el("h2", null, [guzikZwin(k)]), el("strong", { class: "kat-suma", text: zl(suma) + " · rok " + zl(zaokragl(rocznieKat(poz))) })]));
+      if (zwiniete[k.id]) { karta.className += " zwiniete"; }
       if (!poz.length) { karta.appendChild(el("div", { class: "puste", text: "Brak pozycji." })); }
       poz.forEach(function (p) {
         var n = poleTekstu(p.nazwa, "Nazwa pozycji");
@@ -513,6 +526,10 @@
       el("div", { class: "wiersz" }, [el("div", { class: "nazwa", text: "Plan miesięczny razem" }), el("strong", { class: "s-plan-razem", text: zl(razem) })]),
       el("div", { class: "wiersz" }, [el("div", { class: "nazwa", text: "Plan roczny razem" }), el("strong", { text: zl(razem * 12) })]),
       el("p", { class: "notka" }, [el("span", { text: "Jak działają kwoty" }), window.F360.info("Plan wydatków stałych", "„Co miesiąc” to kwota domyślna. Nie zmienia kwot wpisanych ręcznie w pojedynczych miesiącach. Raty pożyczek ustawiasz w menu Wydatki stałe.")])
+    ]));
+    kont.appendChild(el("div", { class: "pasek zwijanie" }, [
+      el("button", { class: "przycisk cichy", id: "zwin-wszystkie", text: "Zwiń wszystkie", onclick: function () { stan.kategorie.forEach(function (k) { zwiniete[k.id] = true; }); przerysuj(); } }),
+      el("button", { class: "przycisk cichy", id: "rozwin-wszystkie", text: "Rozwiń wszystkie", onclick: function () { zwiniete = {}; przerysuj(); } })
     ]));
     if (SZEROKI.matches) { kont.appendChild(tabelaPlanu()); }
     else { bloki.forEach(function (b) { kont.appendChild(b); }); }

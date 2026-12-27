@@ -816,5 +816,16 @@
     return wynik;
   }
 
-  window.F360.pojazdy = { montuj: function (k, opcje) { kontener = k; tylkoMiesiac = !!(opcje && opcje.tylkoMiesiac); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie };
+  /* Ekran Start: szybkie tankowanie z dzisiejszą datą. Tylko dopisuje nowy wpis. */
+  function dodajPaliwo(pojId, kwota, litry, przebieg, pelny) {
+    var p = pojazdPoId(pojId);
+    var r = stan.rodzaje.filter(function (x) { return x.paliwo; })[0];
+    if (!p || !r) { return false; }
+    stan.wydatki.push({ id: noweId("w"), poj: p.id, data: dzisiaj(), rodzaj: r.id, kwota: kwota, notatka: "", litry: litry, cena: litry ? zaokragl(kwota / litry) : null, przebieg: przebieg, pelny: pelny });
+    zapisz();
+    return true;
+  }
+  function lista() { return stan.pojazdy.map(function (p) { return { id: p.id, nazwa: p.nazwa }; }); }
+
+  window.F360.pojazdy = { dodajPaliwo: dodajPaliwo, lista: lista, montuj: function (k, opcje) { kontener = k; tylkoMiesiac = !!(opcje && opcje.tylkoMiesiac); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie };
 })();

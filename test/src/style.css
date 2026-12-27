@@ -280,3 +280,52 @@ details.kategoria summary{background:var(--akcent-tlo);border-bottom:1px solid v
   .info-okno{font-size:18px}
 }
 @media (min-width:700px){ .chmura{max-width:1500px;padding-left:228px} }
+
+/* 1.4-test2 */
+.zwin{border:0;background:transparent;font:inherit;font-weight:700;color:var(--tekst);text-transform:inherit;letter-spacing:inherit;text-align:left;padding:6px 0;cursor:pointer;width:100%}
+.tabela-planu tbody.zwiniete tr.pozycja{display:none}
+.karta.zwiniete > :not(:first-child){display:none}
+.karta.zwiniete{padding-bottom:0}
+.zwijanie{margin:0 0 10px}
+.dodaj-real{margin:0 0 12px}
+/* Start: zwarty, żeby mieścił się na iPhonie bez przewijania */
+.t-start .nawig{margin-bottom:8px}
+.t-start .nawig button{height:36px}
+.t-start #mies-skrot{padding:8px 10px;margin-bottom:8px}
+.t-start .skrot-pole span{font-size:12px}
+.t-start .skrot-pole strong{font-size:18px}
+.t-start .skrot-zostalo{margin-top:6px;padding-top:6px}
+.t-start #mies-dozaplaty{display:none}
+.t-start .dzis{margin:-4px 0 4px}
+.paliwo{margin-bottom:8px}
+.paliwo-guzik{width:100%;border-width:2px;font-weight:700;padding:10px}
+.t-start .start{grid-template-columns:1fr 1fr;gap:8px}
+.t-start .start-glowny{padding:8px 10px}
+.t-start .start-tytul{font-size:12px;padding-right:24px;letter-spacing:0}
+.t-start .start-opis{font-size:12px}
+.t-start .start-liczba{font-size:21px}
+.t-start .start-linia,.t-start .start-skroty{display:none}
+.t-start .start-kafel > .info-i{top:8px;right:8px}
+.t-start #start-podsumowanie{grid-column:1/-1}
+/* Koło */
+.kolo-pole{position:relative;width:220px;max-width:80%;margin:0 auto 10px}
+.pierscien .kolo{width:100%;max-width:none;margin:0;display:block}
+.pierscien .kolo circle{cursor:pointer;transition:opacity .15s}
+.kolo-srodek{position:absolute;inset:22%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.25;pointer-events:none}
+.kolo-srodek strong{font-size:17px}
+button.leg{width:100%;background:transparent;border:0;border-bottom:1px solid var(--linia);font:inherit;font-size:14px;color:var(--tekst);text-align:left;cursor:pointer}
+button.leg[aria-pressed="true"]{background:var(--akcent-tlo);font-weight:700}
+.kolo-szczegoly{font-size:14px;padding-left:22px}
+.postep{height:18px;border-radius:9px;background:var(--tlo-karty);border:1px solid var(--ramka);overflow:hidden}
+.postep i{display:block;height:100%;background:var(--ok)}
+.postep-opis{margin:8px 0 0;font-weight:600}
+.start-prawa{display:none}
+@media (min-width:700px){
+  .start-prawa{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-content:start;margin-top:12px}
+  .start-prawa .klocek{margin:0}
+  .start-prawa .caly{grid-column:1/-1}
+}
+@media (min-width:1000px){
+  .start-uklad{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;align-items:start}
+  .start-prawa{margin-top:0}
+}

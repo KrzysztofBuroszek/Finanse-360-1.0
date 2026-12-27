@@ -480,26 +480,7 @@
 
   var KOLORY = ["#c9a227", "#9aa4b2", "#5b7fa6", "#6f9a82", "#b4655f", "#8d6fa8", "#d08a4a", "#4a9aa8"];
 
-  function wykres(czesci) {
-    var razem = 0;
-    czesci.forEach(function (c) { razem += c.v; });
-    if (razem <= 0) { return el("div", { class: "puste", text: "Brak danych do wykresu." }); }
-    var NS = "http://www.w3.org/2000/svg";
-    var svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("viewBox", "0 0 42 42"); svg.setAttribute("class", "kolo"); svg.setAttribute("aria-hidden", "true");
-    var od = 25;
-    var legenda = el("div", { class: "legenda" });
-    czesci.forEach(function (c) {
-      var proc = c.v / razem * 100;
-      var k = document.createElementNS(NS, "circle");
-      [["cx", 21], ["cy", 21], ["r", 15.9155], ["fill", "none"], ["stroke", c.kolor], ["stroke-width", 8], ["stroke-dasharray", proc + " " + (100 - proc)], ["stroke-dashoffset", od]].forEach(function (a) { k.setAttribute(a[0], a[1]); });
-      od -= proc;
-      svg.appendChild(k);
-      var kropka = el("i"); kropka.style.background = c.kolor;
-      legenda.appendChild(el("div", { class: "wiersz leg" }, [kropka, el("div", { class: "nazwa", text: c.nazwa }), el("strong", { text: zl(c.v) + " · " + Math.round(proc) + "%" })]));
-    });
-    return el("div", null, [svg, legenda]);
-  }
+  function wykres(czesci) { return window.F360.wykresy.pierscien(czesci, { id: "kolo-portfel" }); }
 
   function widokPortfela() {
     var kont = el("div", { id: "portfel" });

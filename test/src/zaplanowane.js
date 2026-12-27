@@ -588,6 +588,12 @@
       function () { if (ui.miesiac === 0) { ui.miesiac = 11; ui.rok--; } else { ui.miesiac--; } przerysuj(); },
       function () { if (ui.miesiac === 11) { ui.miesiac = 0; ui.rok++; } else { ui.miesiac++; } przerysuj(); }));
 
+    kont.appendChild(el("div", { class: "pasek dodaj-real" }, [
+      el("button", { class: "przycisk", id: "dodaj-wydatek-real", text: "+ Dodaj wydatek", onclick: function () { ui.formularz = { tryb: "nowy" }; ui.wartosciForm = null; przerysuj(); } }),
+      window.F360.info("Dodaj wydatek", "Dodaj tu wydatek, który pojawił się w ciągu roku. Wybierz miesiąc i kwotę, a aplikacja uwzględni go w planie i wpłatach.")
+    ]));
+    if (ui.formularz && ui.formularz.tryb === "nowy") { kont.appendChild(formularzWydatku(null)); }
+
     var o = oblicz(y);
     var w = rokDane(y).wplaty[m];
     var wplata = o.wplata[m];
