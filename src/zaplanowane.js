@@ -333,7 +333,7 @@
     kont.appendChild(nawigacja("Rok " + ui.rok, function () { ui.rok--; przerysuj(); }, function () { ui.rok++; przerysuj(); }));
     if (ui.formularz && ui.formularz.tryb === "nowy") { kont.appendChild(formularzWydatku(null)); }
     else {
-      kont.appendChild(el("p", { class: "notka", id: "dodano", text: ui.komunikatDodano || "Wydatek zapisany. Zobaczysz go w REAL → Miesiąc." }));
+      kont.appendChild(el("p", { class: "notka", id: "dodano", text: ui.komunikatDodano || "Wydatek zapisany. Zobaczysz go w Zaplanowane → Miesiąc." }));
     }
     kont.appendChild(el("div", { class: "pasek" }, [
       el("button", { class: "przycisk", id: "dodaj-wydatek", text: "+ Dodaj wydatek", onclick: function () { ui.formularz = { tryb: "nowy" }; ui.korekta = false; przerysuj(); } }),
@@ -516,7 +516,7 @@
         });
       });
       zapisz();
-      L.komunikat = "Dodano " + doDodania.length + " " + (doDodania.length === 1 ? "wydatek" : "wydatków") + " (" + liczbaPozycji + " " + (liczbaPozycji === 1 ? "pozycja" : "pozycji") + ") do roku " + y + ". Zobaczysz je w REAL → Miesiąc.";
+      L.komunikat = "Dodano " + doDodania.length + " " + (doDodania.length === 1 ? "wydatek" : "wydatków") + " (" + liczbaPozycji + " " + (liczbaPozycji === 1 ? "pozycja" : "pozycji") + ") do roku " + y + ". Zobaczysz je w Zaplanowane → Miesiąc.";
       L.tekst = ""; L.podglad = null;
       przerysuj();
     } });
@@ -587,6 +587,12 @@
     kont.appendChild(nawigacja(MIESIACE[m] + " " + y,
       function () { if (ui.miesiac === 0) { ui.miesiac = 11; ui.rok--; } else { ui.miesiac--; } przerysuj(); },
       function () { if (ui.miesiac === 11) { ui.miesiac = 0; ui.rok++; } else { ui.miesiac++; } przerysuj(); }));
+
+    kont.appendChild(el("div", { class: "pasek dodaj-real" }, [
+      el("button", { class: "przycisk", id: "dodaj-wydatek-real", text: "+ Dodaj wydatek", onclick: function () { ui.formularz = { tryb: "nowy" }; ui.wartosciForm = null; przerysuj(); } }),
+      window.F360.info("Dodaj wydatek", "Dodaj tu wydatek, który pojawił się w ciągu roku. Wybierz miesiąc i kwotę, a aplikacja uwzględni go w planie i wpłatach.")
+    ]));
+    if (ui.formularz && ui.formularz.tryb === "nowy") { kont.appendChild(formularzWydatku(null)); }
 
     var o = oblicz(y);
     var w = rokDane(y).wplaty[m];
@@ -795,7 +801,7 @@
       });
       rekord.wyst = zostaje;
       ui.formularz = null; ui.wartosciForm = null; ui.nowaKat = false;
-      ui.komunikatDodano = "Zapisano „" + n + "”: " + zl(k) + ", " + mies.length + " " + (mies.length === 1 ? "miesiąc" : "mies.") + ". Zobaczysz go w REAL → Miesiąc.";
+      ui.komunikatDodano = "Zapisano „" + n + "”: " + zl(k) + ", " + mies.length + " " + (mies.length === 1 ? "miesiąc" : "mies.") + ". Zobaczysz go w Zaplanowane → Miesiąc.";
       zapisz(); przerysuj();
     } });
 

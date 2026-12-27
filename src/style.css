@@ -240,3 +240,92 @@ html[data-motyw="seansik"] .zakladki button.aktywna{background:var(--akcent);col
 .motyw-wybor[aria-pressed="true"]{border:2px solid var(--akcent);font-weight:600}
 .probka{width:28px;height:28px;border-radius:50%;border:1px solid var(--linia);flex:none}
 .info-okno{max-height:100%;overflow:auto;color:var(--tekst)}
+
+/* 1.4-test1: menu według tematu, obramowania, większa czcionka na iPadzie */
+.baner-test{background:#fbe7b5;color:#5c4300;font-size:12px;font-weight:600;text-align:center;border-radius:8px;padding:4px 8px;margin-bottom:6px}
+:root{--ramka:#9aa5b5}
+html[data-motyw]{--ramka:color-mix(in srgb,var(--tekst) 35%,var(--karta))}
+#app h1,.tresc-pod h1{display:none}
+#app h1.tytul-strony{display:block;font-size:22px}
+.menu-guzik{width:100%;text-align:left;border:2px solid var(--ramka);background:var(--karta);color:var(--tekst);border-radius:12px;padding:10px 14px;font:inherit;font-weight:600;margin-bottom:8px;cursor:pointer}
+.menu{display:none;flex-direction:column;gap:4px;padding-bottom:8px;max-height:75vh;overflow:auto}
+.naglowek.otwarte .menu{display:flex}
+.menu button{border:1px solid var(--linia);background:var(--karta);color:var(--tekst);border-radius:10px;padding:12px 14px;font:inherit;text-align:left;cursor:pointer}
+.menu button.aktywne,.podmenu button.aktywne{background:var(--akcent);border-color:var(--akcent);color:var(--karta);font-weight:700}
+.menu button.menu-plan{margin-top:14px;border:2px dashed var(--akcent)}
+.podmenu{display:flex;gap:6px;margin-bottom:12px}
+.podmenu button{flex:1;border:2px solid var(--ramka);background:var(--karta);color:var(--tekst);border-radius:10px;padding:10px 4px;font:inherit;font-size:14px;cursor:pointer}
+.baner-plan{background:var(--akcent);color:var(--karta);font-size:20px;font-weight:800;letter-spacing:.08em;text-align:center;border-radius:12px;padding:12px;margin-bottom:12px}
+html:not([data-motyw]) #app.t-plan{--akcent:#8a5a00;--akcent-tlo:#fbf0d8;--ramka:#b8955a}
+.karta,details.kategoria,.tabela-roku-opak,.start-kafel{border:2px solid var(--ramka)}
+details.kategoria summary{background:var(--akcent-tlo);border-bottom:1px solid var(--ramka)}
+.karta > h2:first-child,.karta > .wiersz:first-child > h2{color:var(--tekst)}
+.tresc .karta[data-kat] > .wiersz:first-child{background:var(--akcent-tlo);margin:-14px -14px 4px;padding:8px 14px;border-radius:14px 14px 0 0;border-bottom:2px solid var(--ramka)}
+.tresc .karta[data-kat] > .wiersz:first-child h2{margin:0;flex:1}
+.tabela-roku th,.tabela-roku td{border-right:1px solid var(--linia)}
+.tabela-roku th{border-bottom:2px solid var(--ramka)}
+.tabela-planu .nz{min-width:190px}
+.tabela-planu input.w-miesiacu,.tabela-planu input.kwota{width:72px;padding:6px;text-align:right}
+.tabela-planu .nazwa-pozycji{width:100%}
+.tabela-planu .wiersz-kat td{background:var(--tlo-karty);font-weight:700;border-top:2px solid var(--ramka)}
+.tabela-planu .domyslna{background:var(--akcent-tlo)}
+@media (min-width:700px){
+  #app{display:flex;gap:18px;align-items:flex-start;max-width:1500px}
+  .naglowek{flex:0 0 210px;align-self:flex-start;box-shadow:none;margin:0;max-height:100vh;overflow:auto}
+  .menu{display:flex;max-height:none;overflow:visible}
+  .menu-guzik{display:none}
+  .menu button{font-size:19px;padding:14px}
+  .strona{flex:1;min-width:0;padding-top:calc(env(safe-area-inset-top) + 16px)}
+  .tresc,.podmenu,.baner-plan,.tytul-strony{zoom:1.15}
+  .info-okno{font-size:18px}
+}
+@media (min-width:700px){ .chmura{max-width:1500px;padding-left:228px} }
+
+/* 1.4-test2 */
+.zwin{border:0;background:transparent;font:inherit;font-weight:700;color:var(--tekst);text-transform:inherit;letter-spacing:inherit;text-align:left;padding:6px 0;cursor:pointer;width:100%}
+.tabela-planu tbody.zwiniete tr.pozycja{display:none}
+.karta.zwiniete > :not(:first-child){display:none}
+.karta.zwiniete{padding-bottom:0}
+.zwijanie{margin:0 0 10px}
+.dodaj-real{margin:0 0 12px}
+/* Start: zwarty, żeby mieścił się na iPhonie bez przewijania */
+.t-start .nawig{margin-bottom:8px}
+.t-start .nawig button{height:36px}
+.t-start #mies-skrot{padding:8px 10px;margin-bottom:8px}
+.t-start .skrot-pole span{font-size:12px}
+.t-start .skrot-pole strong{font-size:18px}
+.t-start .skrot-zostalo{margin-top:6px;padding-top:6px}
+.t-start #mies-dozaplaty{display:none}
+.t-start .dzis{margin:-4px 0 4px}
+.paliwo{margin-bottom:8px}
+.paliwo-guzik{width:100%;border-width:2px;font-weight:700;padding:10px}
+.t-start .start{grid-template-columns:1fr 1fr;gap:8px}
+.t-start .start-glowny{padding:8px 10px}
+.t-start .start-tytul{font-size:12px;padding-right:24px;letter-spacing:0}
+.t-start .start-opis{font-size:12px}
+.t-start .start-liczba{font-size:21px}
+.t-start .start-linia,.t-start .start-skroty{display:none}
+.t-start .start-kafel > .info-i{top:8px;right:8px}
+.t-start #start-podsumowanie{grid-column:1/-1}
+/* Koło */
+.kolo-pole{position:relative;width:220px;max-width:80%;margin:0 auto 10px}
+.pierscien .kolo{width:100%;max-width:none;margin:0;display:block}
+.pierscien .kolo circle{cursor:pointer;transition:opacity .15s}
+.kolo-srodek{position:absolute;inset:22%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.25;pointer-events:none}
+.kolo-srodek strong{font-size:17px}
+button.leg{width:100%;background:transparent;border:0;border-bottom:1px solid var(--linia);font:inherit;font-size:14px;color:var(--tekst);text-align:left;cursor:pointer}
+button.leg[aria-pressed="true"]{background:var(--akcent-tlo);font-weight:700}
+.kolo-szczegoly{font-size:14px;padding-left:22px}
+.postep{height:18px;border-radius:9px;background:var(--tlo-karty);border:1px solid var(--ramka);overflow:hidden}
+.postep i{display:block;height:100%;background:var(--ok)}
+.postep-opis{margin:8px 0 0;font-weight:600}
+.start-prawa{display:none}
+@media (min-width:700px){
+  .start-prawa{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-content:start;margin-top:12px}
+  .start-prawa .klocek{margin:0}
+  .start-prawa .caly{grid-column:1/-1}
+}
+@media (min-width:1000px){
+  .start-uklad{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;align-items:start}
+  .start-prawa{margin-top:0}
+}

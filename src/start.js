@@ -4,6 +4,8 @@
   /* Ekran Start: kafelki z najważniejszą liczbą i skróty do wszystkich zakładek. Tylko odczyt danych. */
   var MIESIACE = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
   var kontener = null;
+  var paliwoOtwarte = false;
+  var paliwoInfo = "";
 
   function zl(n) {
     var r = Math.round(n * 100) / 100;
@@ -39,9 +41,10 @@
   }
 
   var WYJASNIENIA = {
-    miesiac: "Suma wydatków stałych z tego miesiąca, których jeszcze nie odhaczono jako zapłacone.",
-    plan: "O ile kwoty z „Przeznaczenia dochodu” w tym miesiącu są większe niż dochód.",
+    stale: "Suma wydatków stałych z tego miesiąca, których jeszcze nie odhaczono jako zapłacone.",
+    zapl: "Suma wydatków zaplanowanych na ten miesiąc, jeszcze niewykonanych.",
     majatek: "Saldo Poduszki: saldo początkowe plus wpłaty minus wypłaty. To nie są pieniądze na bieżące wydatki.",
+    pojazdy: "Suma kosztów wszystkich pojazdów w wybranym roku.",
     podsumowanie: "Dochody minus wydatki stałe, wpłaty, inwestycje, poduszka i pojazdy. „Prognoza” oznacza, że część kwot pochodzi z planu."
   };
 
@@ -63,7 +66,6 @@
     var F = window.F360;
     var c = czas();
     var y = c.rok, m = c.miesiac;
-    var STALE = [["Dochody", "dochody"], ["Wydatki stałe", "wydatki-stale"], ["Zaplanowane", "zaplanowane"]];
     kontener.innerHTML = "";
     kontener.appendChild(el("div", { class: "nawig" }, [
       el("button", { "aria-label": "Poprzedni miesiąc", text: "‹", onclick: function () { przesun(-1); } }),
@@ -73,8 +75,6 @@
 
     var stale = F.wydatkiStale.podsumowanie(y, m);
     var zapl = F.zaplanowane.doWykonania(y, m);
-    var niedobory = F.dochody.niedobory(y);
-    var ileNiedoborow = niedobory.filter(function (v) { return v > 0.004; }).length;
     var pd = F.poduszka.stanKonta();
     var pf = F.inwestycje.stanPortfela();
     var poj = 0;
@@ -85,25 +85,81 @@
     }
     var mies = F.podsumowanie.dane(y, m);
 
-    kontener.appendChild(el("div", { class: "start" }, [
-      kafel("miesiac", "Miesiąc", "miesiac", "Do zapłaty (wydatki stałe)", zl(stale.doZaplaty), "", [
-        stale.niezaplacone ? "Niezapłacone pozycje: " + stale.niezaplacone : "Wszystko zapłacone",
-        "Zaplanowane do wykonania: " + zl(zapl)
-      ], STALE.concat([["Oszczędności", "oszczednosci"], ["Pojazdy", "pojazdy"]])),
-      kafel("plan", "Plan roku", "plan", "Niedobór w planie miesiąca", niedobory[m] > 0.004 ? zl(niedobory[m]) : "brak", niedobory[m] > 0.004 ? "uwaga" : "", [
-        "Miesiące z niedoborem w " + y + ": " + ileNiedoborow
-      ], STALE),
-      kafel("majatek", "Majątek", "majatek", "Poduszka – uzbierano", zl(pd.uzbierano), "", [
+    var uklad = el("div", { class: "start-uklad" });
+    var lewa = el("div", { class: "start-lewa" });
+    uklad.appendChild(lewa);
+    kontener.appendChild(uklad);
+    F.miesiac.skrot(lewa, y, m);
+    lewa.appendChild(paliwo());
+    lewa.appendChild(el("div", { class: "start" }, [
+      kafel("stale", "Wydatki stałe", "wydatki-stale", "Do zapłaty", zl(stale.doZaplaty), "", [
+        stale.niezaplacone ? "Niezapłacone pozycje: " + stale.niezaplacone : "Wszystko zapłacone"
+      ], []),
+      kafel("zapl", "Zaplanowane", "zaplanowane", "Do wykonania", zl(zapl), "", [], []),
+      kafel("majatek", "Oszczędności", "oszczednosci", "Poduszka – uzbierano", zl(pd.uzbierano), "", [
         pd.cel > 0 ? (pd.uzbierano >= pd.cel ? "Cel " + zl(pd.cel) + " osiągnięty" : "Do celu brakuje " + zl(pd.cel - pd.uzbierano)) : "Cel nie jest ustawiony",
-        "Inwestycje – wpłacono: " + zl(pf.wydano) + (pf.wartosc !== null ? " · wartość " + zl(pf.wartosc) : ""),
-        "Koszty pojazdów w " + y + ": " + zl(poj)
-      ], [["Inwestycje", "inwestycje"], ["Poduszka", "poduszka"], ["Pojazdy", "pojazdy"]]),
+        "Inwestycje – wpłacono: " + zl(pf.wydano) + (pf.wartosc !== null ? " · wartość " + zl(pf.wartosc) : "")
+      ], [["Inwestycje", "inwestycje"], ["Poduszka", "poduszka"]]),
+      kafel("pojazdy", "Pojazdy", "pojazdy", "Koszty w " + y, zl(poj), "", [], []),
       kafel("podsumowanie", "Podsumowanie", "podsumowanie", "Wynik miesiąca" + (mies.prognoza ? " (prognoza)" : ""), znak(mies.wynik), mies.wynik < -0.004 ? "uwaga" : "", [
         "Wynik roku " + y + ": " + znak(rokWynik)
       ], [])
     ]));
+    if (window.matchMedia("(min-width:700px)").matches) {
+      var prawa = el("div", { class: "start-prawa", id: "start-panel" });
+      uklad.appendChild(prawa);
+      F.panel(prawa, y, m);
+    }
+  }
+
+  /* Szybkie dodanie paliwa. Zapis robi moduł Pojazdy, w tym samym formacie co jego formularz. */
+  function paliwo() {
+    var P = window.F360.pojazdy;
+    var box = el("div", { class: "paliwo" }, [
+      el("button", { class: "przycisk paliwo-guzik", id: "paliwo-guzik", "aria-expanded": String(paliwoOtwarte), text: "⛽ + Paliwo", onclick: function () { paliwoOtwarte = !paliwoOtwarte; paliwoInfo = ""; rysuj(); } })
+    ]);
+    if (paliwoInfo) { box.appendChild(el("p", { class: "notka", id: "paliwo-info", text: paliwoInfo })); }
+    if (!paliwoOtwarte) { return box; }
+    var lista = P.lista();
+    var ostatni = null;
+    try { ostatni = window.localStorage.getItem("f360_paliwo_poj"); } catch (e) { /* tryb prywatny */ }
+    var poj = el("select", { "aria-label": "Pojazd", id: "paliwo-poj" }, lista.map(function (p) { return el("option", { value: p.id, text: p.nazwa }); }));
+    if (lista.some(function (p) { return p.id === ostatni; })) { poj.value = ostatni; }
+    function pole(id, nazwa) { return el("input", { type: "text", inputmode: "decimal", id: id, placeholder: nazwa, "aria-label": nazwa }); }
+    var kwota = pole("paliwo-kwota", "Kwota (zł)");
+    var litry = pole("paliwo-litry", "Litry");
+    var przebieg = pole("paliwo-przebieg", "Przebieg (km)");
+    var pelny = el("input", { type: "checkbox", class: "ptaszek", id: "paliwo-pelny" });
+    pelny.checked = true;
+    function liczba(t) {
+      var x = String(t).replace(/\s/g, "").replace(",", ".");
+      if (x === "") { return null; }
+      var n = Number(x);
+      return isFinite(n) && n >= 0 ? n : NaN;
+    }
+    var blad = el("p", { class: "notka przekroczono" });
+    box.appendChild(el("div", { class: "edytor", id: "formularz-paliwa" }, [
+      el("div", { class: "formularz" }, [poj, kwota, litry, przebieg, el("label", { class: "wiersz-cb pelny" }, [pelny, el("span", { text: "Tankowanie do pełna" })])]),
+      blad,
+      el("div", { class: "pasek" }, [
+        el("button", { class: "przycisk", id: "paliwo-zapisz", text: "Zapisz", onclick: function () {
+          var k = liczba(kwota.value), l = liczba(litry.value), km = liczba(przebieg.value);
+          if (k === null || isNaN(k) || k <= 0) { blad.textContent = "Wpisz kwotę."; kwota.focus(); return; }
+          if (isNaN(l) || isNaN(km)) { blad.textContent = "Litry i przebieg muszą być liczbami (albo puste)."; return; }
+          if (!P.dodajPaliwo(poj.value, k, l, km, pelny.checked)) { blad.textContent = "Brak pojazdu lub rodzaju „Paliwo” w Pojazdach."; return; }
+          try { window.localStorage.setItem("f360_paliwo_poj", poj.value); } catch (e) { /* tryb prywatny */ }
+          var d = new Date();
+          window.F360.czas = { rok: d.getFullYear(), miesiac: d.getMonth() };
+          paliwoOtwarte = false;
+          paliwoInfo = "Zapisano w Pojazdach: " + zl(k) + ".";
+          rysuj();
+        } }),
+        el("button", { class: "przycisk cichy", text: "Anuluj", onclick: function () { paliwoOtwarte = false; rysuj(); } })
+      ])
+    ]));
+    return box;
   }
 
   window.F360 = window.F360 || {};
-  window.F360.start = { montuj: function (k) { kontener = k; rysuj(); } };
+  window.F360.start = { montuj: function (k) { kontener = k; paliwoInfo = ""; paliwoOtwarte = false; rysuj(); } };
 })();
