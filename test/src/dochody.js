@@ -263,6 +263,7 @@
     } else {
       kont.appendChild(el("div", { class: "brak-niedoboru", text: "Brak niedoboru" }));
     }
+    window.F360.kolumny(kont, kartaP);
     return kont;
   }
 

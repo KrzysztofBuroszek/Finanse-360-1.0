@@ -659,6 +659,7 @@
       });
       kont.appendChild(kk);
     }
+    window.F360.kolumny(kont, doKarta);
     return kont;
   }
 
@@ -982,6 +983,25 @@
       przerysuj();
     },
     _licz: liczWplaty,
+    /* Dla Analiz (tylko odczyt): wykonane wydatki roku – plan i kwota rzeczywista. */
+    porownanie: function (y) {
+      var r = { planRok: 0, planOplaconych: 0, wyszlo: 0 };
+      for (var m = 0; m < 12; m++) {
+        wystapienia(y, m).forEach(function (x) { r.planRok += x.o.kwota; if (x.o.wyk !== null) { r.planOplaconych += x.o.kwota; r.wyszlo += x.o.wyk; } });
+      }
+      return r;
+    },
+    /* Dla Analiz (tylko odczyt): wydatki czekające w miesiącu i saldo funduszu na jego koniec. */
+    nadchodzace: function (y, m) {
+      var lista = wystapienia(y, m).filter(function (x) { return x.o.wyk === null; }).map(function (x) { return { nazwa: x.w.nazwa, kwota: x.o.kwota }; });
+      var saldo = null;
+      if (maDane(y)) {
+        var byly = Object.keys(stan.lata);
+        saldo = oblicz(y).saldo[m];
+        Object.keys(stan.lata).forEach(function (r) { if (byly.indexOf(r) < 0) { delete stan.lata[r]; } });
+      }
+      return { lista: lista, saldo: saldo };
+    },
     /* Kwota faktycznie wpłacona na fundusz w miesiącu (0, gdy nie zapisano). Tylko odczyt. */
     wplacono: function (y, m) { var r = stan.lata[y]; var w = r && r.wplaty[m]; return w && w.wplacona !== null && w.wplacona !== undefined ? w.wplacona : 0; },
     /* Dla ekranu Start: suma wydatków miesiąca jeszcze niewykonanych. Tylko odczyt. */

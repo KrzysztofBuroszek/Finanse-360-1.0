@@ -2,7 +2,7 @@
   "use strict";
 
   /* Numer wersji: 0.<etap>.<kolejna paczka>. Zwiększany z każdą paczką z kodem. */
-  var WERSJA = "1.4-test2";
+  var WERSJA = "1.5-test1";
   var DATA_WERSJI = "27.12.2026";
 
   /* Nawigacja 1.4: jeden poziom według tematu; „Plan roku” osobno na dole. Zapamiętywane są tylko podzakładki (f360_nav_v2). */
@@ -16,10 +16,11 @@
     { id: "pojazdy", nazwa: "Pojazdy", pod: null },
     { id: "oszczednosci", nazwa: "Oszczędności", pod: [{ id: "inwestycje", nazwa: "Inwestycje" }, { id: "poduszka", nazwa: "Poduszka" }] },
     { id: "podsumowanie", nazwa: "Podsumowanie", pod: null },
+    { id: "analizy", nazwa: "Analizy", pod: null, szeroki: true },
     { id: "plan", nazwa: "Plan roku", pod: STALE_I_DOCHODY }
   ];
   var menuOtwarte = false;
-  var MODULY = { "start": "start", "miesiac": "miesiac", "dochody": "dochody", "wydatki-stale": "wydatkiStale", "zaplanowane": "zaplanowane", "pojazdy": "pojazdy", "inwestycje": "inwestycje", "poduszka": "poduszka", "podsumowanie": "podsumowanie" };
+  var MODULY = { "start": "start", "miesiac": "miesiac", "dochody": "dochody", "wydatki-stale": "wydatkiStale", "zaplanowane": "zaplanowane", "pojazdy": "pojazdy", "inwestycje": "inwestycje", "poduszka": "poduszka", "podsumowanie": "podsumowanie", "analizy": "analizy" };
   var nav = wczytajNaw();
 
   function pozycja(id) {
@@ -66,25 +67,58 @@
     return e;
   }
 
+  var SZEROKI = window.matchMedia("(min-width:700px)");
+  var DWIE = window.matchMedia("(min-width:1000px) and (orientation:landscape)");
+  [SZEROKI, DWIE].forEach(function (q) { if (q.addEventListener) { q.addEventListener("change", function () { menuOtwarte = false; rysuj(); }); } });
+  /* iPhone: kolejność listy – najpierw strony bez kafelka na Starcie. */
+  var LISTA_TEL = ["dochody", "plan", "-", "wydatki-stale", "zaplanowane", "pojazdy", "oszczednosci", "podsumowanie"];
+
+  /* iPad poziomo: widok miesiąca w dwóch kolumnach. Zmienia tylko ułożenie elementów. */
+  function kolumny(widok, pierwszyZPrawej) {
+    if (!DWIE.matches || !pierwszyZPrawej) { return; }
+    var lewa = el("div", { class: "kol" });
+    var prawa = el("div", { class: "kol" });
+    var cel = lewa;
+    Array.prototype.slice.call(widok.children).forEach(function (d) {
+      if (d.classList.contains("nawig") || d.classList.contains("zakladki")) { return; }
+      if (d === pierwszyZPrawej) { cel = prawa; }
+      cel.appendChild(d);
+    });
+    var dwie = el("div", { class: "dwie-kolumny" });
+    dwie.appendChild(lewa);
+    dwie.appendChild(prawa);
+    widok.appendChild(dwie);
+  }
+  window.F360 = window.F360 || {};
+  window.F360.kolumny = kolumny;
+
   function rysuj() {
     var app = document.getElementById("app");
     app.innerHTML = "";
+    if (nav.top === "analizy" && !SZEROKI.matches) { nav.top = "start"; }
     app.className = "t-" + nav.top;
     var p = pozycja(nav.top);
     var naglowek = el("div", { class: "naglowek" + (menuOtwarte ? " otwarte" : ""), id: "naglowek" });
     app.appendChild(naglowek);
     naglowek.appendChild(el("div", { class: "baner-test", id: "baner-test", text: "WERSJA TESTOWA · osobne dane · chmura wyłączona" }));
-    naglowek.appendChild(el("button", {
-      class: "menu-guzik", id: "menu-guzik", "aria-expanded": String(menuOtwarte), text: "☰  " + p.nazwa,
-      onclick: function () { menuOtwarte = !menuOtwarte; rysuj(); }
-    }));
-    var menu = el("nav", { class: "menu", id: "pasek-glowny" });
-    NAW.forEach(function (o) {
-      menu.appendChild(el("button", {
+    function ustawienia() { return el("button", { class: "przycisk cichy ustawienia", id: "ustawienia", text: "⚙ Ustawienia", onclick: function () { window.F360.ustawienia(); } }); }
+    function pozycjaMenu(o) {
+      return el("button", {
         class: (o.id === nav.top ? "aktywne" : "") + (o.id === "plan" ? " menu-plan" : ""), "data-okno": o.id, text: o.nazwa,
         onclick: function () { idz(o.id); }
-      }));
-    });
+      });
+    }
+    var menu = el("nav", { class: "menu", id: "pasek-glowny" });
+    if (SZEROKI.matches) {
+      menu.appendChild(ustawienia());
+      NAW.forEach(function (o) { menu.appendChild(pozycjaMenu(o)); });
+    } else {
+      var pasekTel = el("div", { class: "pasek-tel" });
+      pasekTel.appendChild(el("button", { class: "tel-start" + (nav.top === "start" ? " aktywne" : ""), id: "tel-start", text: "⌂ Start", onclick: function () { idz("start"); } }));
+      pasekTel.appendChild(el("button", { class: "menu-guzik", id: "menu-guzik", "aria-expanded": String(menuOtwarte), text: (nav.top === "start" ? "Menu" : p.nazwa) + "  ▾", onclick: function () { menuOtwarte = !menuOtwarte; rysuj(); } }));
+      naglowek.appendChild(pasekTel);
+      LISTA_TEL.forEach(function (id) { menu.appendChild(id === "-" ? el("hr", { class: "menu-kreska" }) : pozycjaMenu(pozycja(id))); });
+    }
     naglowek.appendChild(menu);
     var strona = el("div", { class: "strona" });
     app.appendChild(strona);
@@ -109,7 +143,7 @@
     else if (id === "zaplanowane") { opcje = { tryb: "real" }; }
     else if (id === "dochody" || id === "wydatki-stale") { opcje = { tryb: "real", widoki: ["miesiac", "rok"] }; }
     window.F360[MODULY[id]].montuj(tresc, opcje);
-    strona.appendChild(el("button", { class: "przycisk cichy ustawienia", id: "ustawienia", text: "⚙ Ustawienia", onclick: function () { window.F360.ustawienia(); } }));
+    if (!SZEROKI.matches) { strona.appendChild(ustawienia()); }
     strona.appendChild(el("div", { class: "wersja", id: "wersja", text: "Finanse 360 · wersja " + WERSJA + " · " + DATA_WERSJI }));
   }
 

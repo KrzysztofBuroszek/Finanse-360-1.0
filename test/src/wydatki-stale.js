@@ -202,10 +202,12 @@
       el("div", { class: "wiersz" }, [el("div", { class: "nazwa", text: "Pozostało do zapłaty" }), el("strong", { class: "s-pozostalo", text: zl(s.pozostalo) })])
     ]));
 
-    stan.kategorie.forEach(function (k) { kont.appendChild(blokKategorii(k, y, m)); });
+    var bloki = stan.kategorie.map(function (k) { return blokKategorii(k, y, m); });
+    bloki.forEach(function (b) { kont.appendChild(b); });
 
     kont.appendChild(formularzKategorii());
     kont.appendChild(formularzPozyczki());
+    window.F360.kolumny(kont, bloki[Math.ceil(bloki.length / 2)]);
     return kont;
   }
 
@@ -705,5 +707,25 @@
     ui.miesiac = teraz.getMonth(); ui.rok = teraz.getFullYear();
   }
 
-  window.F360.wydatkiStale = { montuj: function (k, opcje) { kontener = k; ustawDozwolone(opcje); wczytajCzas(); przerysuj(); }, planPoNazwie: planPoNazwie, podsumowanie: podsumowanie, nowaPozyczka: nowaPozyczka, tabelaZaplaconych: tabelaZaplaconych };
+  /* Dla Analiz (tylko odczyt): plan i wykonanie roku według kategorii. */
+  function porownanie(y) {
+    var byl = !!stan.lata[y];
+    var wynik = stan.kategorie.map(function (k) {
+      var r = { nazwa: k.nazwa, planRok: 0, planOplaconych: 0, wyszlo: 0 };
+      stan.pozycje.forEach(function (p) {
+        if (p.kat !== k.id) { return; }
+        for (var m = 0; m < 12; m++) {
+          if (!widoczna(p, y, m)) { continue; }
+          var pl = plan(p, y, m), z = zaplacone(p, y, m);
+          r.planRok += pl;
+          if (z !== null) { r.planOplaconych += pl; r.wyszlo += z; }
+        }
+      });
+      return r;
+    });
+    if (!byl) { delete stan.lata[y]; }
+    return wynik;
+  }
+
+  window.F360.wydatkiStale = { porownanie: porownanie, montuj: function (k, opcje) { kontener = k; ustawDozwolone(opcje); wczytajCzas(); przerysuj(); }, planPoNazwie: planPoNazwie, podsumowanie: podsumowanie, nowaPozyczka: nowaPozyczka, tabelaZaplaconych: tabelaZaplaconych };
 })();
