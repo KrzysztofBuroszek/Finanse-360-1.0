@@ -179,7 +179,8 @@
       wiersz(roznica < 0 ? "Wpłacono ponad plan" : "Pozostało do wpłaty", zl(Math.abs(roznica)), "pm-pozostalo"),
       wy > 0 ? wiersz("Wypłacono", zl(wy), "pm-wyplacono") : null
     ]));
-    k.appendChild(el("div", { class: "pasek" }, [el("button", { class: "przycisk", id: "dodaj-ruch", text: "+ Wpłata / wypłata", onclick: function () { ui.formularz = { tryb: "nowy" }; przerysuj(); } })]));
+    var pasekRuch;
+    k.appendChild(pasekRuch = el("div", { class: "pasek" }, [el("button", { class: "przycisk", id: "dodaj-ruch", text: "+ Wpłata / wypłata", onclick: function () { ui.formularz = { tryb: "nowy" }; przerysuj(); } })]));
     if (ui.formularz && ui.formularz.tryb === "nowy") { k.appendChild(formularz(null)); }
     var lista = ruchyMies(y, m);
     var karta = el("div", { class: "karta" }, [el("h2", { text: "Wpisy" })]);
@@ -193,6 +194,7 @@
     });
     if (!lista.length) { karta.appendChild(el("div", { class: "puste", text: "Brak wpisów w tym miesiącu." })); }
     k.appendChild(karta);
+    window.F360.kolumny(k, pasekRuch);
     return k;
   }
 

@@ -329,3 +329,26 @@ button.leg[aria-pressed="true"]{background:var(--akcent-tlo);font-weight:700}
   .start-uklad{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;align-items:start}
   .start-prawa{margin-top:0}
 }
+
+/* 1.5-test1 */
+.pasek-tel{display:flex;gap:8px;margin-bottom:8px}
+.pasek-tel .menu-guzik{margin:0;flex:1;text-align:right}
+.tel-start{border:2px solid var(--ramka);background:var(--karta);color:var(--tekst);border-radius:12px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+.tel-start.aktywne{background:var(--akcent);border-color:var(--akcent);color:var(--karta)}
+.menu-kreska{width:100%;border:0;border-top:2px solid var(--ramka);margin:4px 0}
+@media (max-width:699px){.menu button.menu-plan{margin-top:0}}
+.menu .ustawienia{text-align:left;margin:0 0 8px}
+.dwie-kolumny{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.analizy{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;align-items:start}
+.analizy .caly{grid-column:1/-1}
+.analizy .klocek{margin:0;overflow-x:auto}
+.slupki{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
+.slupek{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:transparent;color:var(--tekst);font:inherit;font-size:13px;padding:0;cursor:pointer}
+.slupek-pole{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:180px;width:100%;border-bottom:2px solid var(--ramka)}
+.slupek-pole i{display:block;width:40%}
+.s-doch{background:var(--ok)}
+.s-wyd{background:var(--akcent)}
+.slupek.prognoza i{opacity:.45}
+.tabela-analiz{width:100%;border-collapse:collapse;font-size:14px}
+.tabela-analiz th,.tabela-analiz td{border-bottom:1px solid var(--linia);padding:6px 4px;text-align:right}
+.tabela-analiz th:first-child,.tabela-analiz td:first-child{text-align:left}

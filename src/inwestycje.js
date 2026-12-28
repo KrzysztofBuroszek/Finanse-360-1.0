@@ -361,12 +361,14 @@
       else { kont.appendChild(formularzZakupu(null, ui.formularz.instr)); }
     }
 
-    stan.instrumenty.forEach(function (i) { kont.appendChild(blokInstrumentu(i, y, m)); });
+    var bloki = stan.instrumenty.map(function (i) { return blokInstrumentu(i, y, m); });
+    bloki.forEach(function (b) { kont.appendChild(b); });
 
     kont.appendChild(el("div", { class: "pasek" }, [
       el("button", { class: "przycisk cichy", id: "dodaj-instrument", text: "+ Instrument", onclick: function () { ui.nowyInstr = true; przerysuj(); } })
     ]));
     if (ui.nowyInstr) { kont.appendChild(edytorInstrumentu(null)); }
+    window.F360.kolumny(kont, bloki[Math.ceil(bloki.length / 2)]);
     return kont;
   }
 
@@ -522,6 +524,7 @@
     kont.appendChild(pasek);
     if (ui.nowyInstr) { kont.appendChild(edytorInstrumentu(null)); }
     kont.appendChild(historia(wl));
+    window.F360.kolumny(kont, karty[0] || pasek);
     return kont;
   }
 
