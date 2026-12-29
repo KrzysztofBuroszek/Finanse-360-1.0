@@ -13,7 +13,7 @@
     appId: "1:1067106519667:web:f85a3618227476baab3806"
   };
   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
-  var KLUCZE = ["f360_dochody_v1", "f360_wydatki_stale_v1", "f360_zaplanowane_v1", "f360_pojazdy_v1", "f360_inwestycje_v1", "f360_poduszka_v1"];
+  var KLUCZE = ["f360_dochody_v1", "f360_wydatki_stale_v1", "f360_zaplanowane_v1", "f360_pojazdy_v1", "f360_inwestycje_v1", "f360_poduszka_v1", "f360_dzieci_v1"];
   var K_SYNC = "f360_chmura_czas";
   var K_HASH = "f360_chmura_hash";
 
@@ -35,7 +35,8 @@
   }
   function pusta(o) { return Object.keys(o).length === 0; }
   function skrot(o) {
-    var s = KLUCZE.map(function (k) { return k + "=" + (o[k] || ""); }).join("\n");
+    /* nowy klucz liczy się dopiero, gdy istnieje – inaczej sama aktualizacja wyglądałaby na zmianę danych */
+    var s = KLUCZE.filter(function (k) { return k !== "f360_dzieci_v1" || o[k]; }).map(function (k) { return k + "=" + (o[k] || ""); }).join("\n");
     var h = 5381;
     for (var i = 0; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) | 0; }
     return String(h) + ":" + s.length;
@@ -71,7 +72,7 @@
       var klucze = Object.keys(o.dane).filter(function (k) { return KLUCZE.indexOf(k) >= 0 && typeof o.dane[k] === "string"; });
       if (!klucze.length) { ustaw("W pliku nie ma danych aplikacji."); return; }
       if (!window.confirm("Wczytać dane z pliku z dnia " + (o.data || "?") + "? Zastąpią dane WERSJI TESTOWEJ (Twoje prawdziwe dane zostaną bez zmian).")) { return; }
-      KLUCZE.forEach(function (k) { try { window.localStorage.removeItem(k); } catch (e) { /* brak dostępu */ } });
+      KLUCZE.forEach(function (k) { if (k === "f360_dzieci_v1" && !o.dane[k]) { return; } try { window.localStorage.removeItem(k); } catch (e) { /* brak dostępu */ } });
       klucze.forEach(function (k) { lset(k, o.dane[k]); });
       window.location.reload();
     };
@@ -116,7 +117,8 @@
   }
 
   function pobierz(dane, czas) {
-    KLUCZE.forEach(function (k) { try { window.localStorage.removeItem(k); } catch (e) { /* brak dostępu */ } });
+    /* starsza kopia bez danych dzieci nie może ich skasować */
+    KLUCZE.forEach(function (k) { if (k === "f360_dzieci_v1" && !dane[k]) { return; } try { window.localStorage.removeItem(k); } catch (e) { /* brak dostępu */ } });
     Object.keys(dane).forEach(function (k) { if (KLUCZE.indexOf(k) >= 0) { lset(k, dane[k]); } });
     lset(K_SYNC, String(czas));
     lset(K_HASH, skrot(migawka()));

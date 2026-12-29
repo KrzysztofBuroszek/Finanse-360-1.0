@@ -1019,7 +1019,50 @@
   }
 
   window.F360 = window.F360 || {};
+  /* Zaplanowane dzieci (1.7): wydatki z kategorii „…konta dzieci”, tylko od podanego roku. */
+  function katDzieci() { return stan.kategorie.filter(function (k) { return k.nazwa.toLowerCase().indexOf("konta dzieci") >= 0; }); }
+  function kategorieDzieci(odRoku) {
+    var ids = katDzieci().map(function (k) { return k.id; });
+    var l = [];
+    stan.wydatki.forEach(function (w) {
+      if (w.archiwum || ids.indexOf(w.kat) < 0) { return; }
+      var o = w.wyst.filter(function (x) { return x.rok >= odRoku; });
+      if (!o.length) { return; }
+      l.push({ nazwa: w.nazwa, kategoria: nazwaKategorii(w.kat), ile: o.length, suma: zaokragl(o.reduce(function (s, x) { return s + x.kwota; }, 0)) });
+    });
+    return l;
+  }
+  function wyjmijDzieci(odRoku) {
+    var ids = katDzieci().map(function (k) { return k.id; });
+    var wynik = { kategorie: katDzieci().map(function (k) { return { id: k.id, nazwa: k.nazwa }; }), wydatki: [] };
+    var zostaja = [];
+    stan.wydatki.forEach(function (w) {
+      if (w.archiwum || ids.indexOf(w.kat) < 0) { zostaja.push(w); return; }
+      var ida = w.wyst.filter(function (x) { return x.rok >= odRoku; });
+      if (!ida.length) { zostaja.push(w); return; }
+      wynik.wydatki.push({ id: w.id, nazwa: w.nazwa, kat: w.kat, must: !!w.must, notatka: w.notatka || "", wyst: ida });
+      w.wyst = w.wyst.filter(function (x) { return x.rok < odRoku; });
+      if (w.wyst.length) { zostaja.push(w); }
+    });
+    stan.wydatki = zostaja;
+    zapisz();
+    return wynik;
+  }
+  function oddajDzieci(lista, kategorie) {
+    lista.forEach(function (w) {
+      if (w.kat && !stan.kategorie.some(function (k) { return k.id === w.kat; })) {
+        var k = kategorie.filter(function (x) { return x.id === w.kat; })[0];
+        if (k) { stan.kategorie.push({ id: k.id, nazwa: k.nazwa }); }
+      }
+      var jest = stan.wydatki.filter(function (x) { return x.id === w.id; })[0];
+      if (jest) { jest.wyst = jest.wyst.concat(w.wyst); }
+      else { stan.wydatki.push({ id: w.id, nazwa: w.nazwa, kat: w.kat || "inne", must: !!w.must, notatka: w.notatka || "", archiwum: false, wyst: w.wyst }); }
+    });
+    zapisz();
+  }
+
   window.F360.zaplanowane = {
+    kategorieDzieci: kategorieDzieci, wyjmijDzieci: wyjmijDzieci, oddajDzieci: oddajDzieci,
     montuj: function (k, opcje) {
       kontener = k;
       zewnetrznyTryb = !!(opcje && opcje.tryb);

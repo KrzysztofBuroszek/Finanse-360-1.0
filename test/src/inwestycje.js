@@ -4,7 +4,7 @@
 
   var KLUCZ = "f360_inwestycje_v1";
   var MIESIACE = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
-  var WLASCICIELE = ["Anna", "Krzysiek"];
+  var WLASCICIELE = ["Anna", "Krzysiek", "Hela", "Wojtek"];
   var POCZATKOWE = [["Złoto", "g"], ["Srebro", "g"], ["Obligacje", "szt."]];
 
   var teraz = new Date();
@@ -268,8 +268,8 @@
       if ((w && w.instr === i.id) || (!w && domyslnyInstr === i.id)) { o.selected = true; }
       instr.appendChild(o);
     });
-    var wlasc = el("select", { "aria-label": "Właściciel (Anna / Krzysiek)", id: "zakup-wlasciciel" });
-    if (w && !w.wlasciciel) { wlasc.appendChild(el("option", { value: "", text: "Wybierz: Anna / Krzysiek", selected: "selected" })); }
+    var wlasc = el("select", { "aria-label": "Właściciel", id: "zakup-wlasciciel" });
+    if (w && !w.wlasciciel) { wlasc.appendChild(el("option", { value: "", text: "Wybierz właściciela", selected: "selected" })); }
     WLASCICIELE.forEach(function (n) {
       var o = el("option", { value: n, text: n });
       if ((w && w.wlasciciel === n) || (!w && ui.ostatniWl === n)) { o.selected = true; }
@@ -310,7 +310,7 @@
           var k = liczba(kwota.value);
           var c = konto() ? null : liczba(cena.value);
           if (!data.value) { data.focus(); return; }
-          if (!wlasc.value) { wlasc.focus(); komunikat.textContent = "Wybierz, czyj to zakup: Anna czy Krzysiek."; return; }
+          if (!wlasc.value) { wlasc.focus(); komunikat.textContent = "Wybierz, czyj to zakup."; return; }
           if (!konto() && (a === null || a <= 0)) { il.focus(); komunikat.textContent = "Wpisz wagę lub ilość większą od zera."; return; }
           if (k === null || k < 0) { kwota.focus(); komunikat.textContent = "Wpisz kwotę (albo cenę za jednostkę)."; return; }
           var rekord = w || { id: noweId("z") };
@@ -487,7 +487,7 @@
   function widokPortfela() {
     var kont = el("div", { id: "portfel" });
     var wl = ui.wl === "wszyscy" ? undefined : ui.wl;
-    kont.appendChild(el("div", { class: "zakladki" }, [["Anna", "Anna"], ["Krzysiek", "Krzysiek"], ["wszyscy", "Wszystkie"]].map(function (o) {
+    kont.appendChild(el("div", { class: "zakladki" }, [["Anna", "Anna"], ["Krzysiek", "Krzysiek"], ["Hela", "Hela"], ["Wojtek", "Wojtek"], ["wszyscy", "Wszystkie"]].map(function (o) {
       return el("button", { class: ui.wl === o[0] ? "aktywna" : "", "data-portfel": o[0], text: o[1], onclick: function () { ui.wl = o[0]; ui.formularz = null; przerysuj(); } });
     })));
 
@@ -510,6 +510,7 @@
     if (brak) { gora.appendChild(el("p", { class: "notka", text: "Wartość i zysk nie obejmują pozycji bez wpisanej ceny lub wartości (na wykresie liczą się wpłaty)." })); }
     kont.appendChild(gora);
     kont.appendChild(el("div", { class: "karta", id: "wykres" }, [el("h2", { text: "Podział aktywów" }), wykres(czesci)]));
+    kont.appendChild(kartaWag(wl));
     karty.forEach(function (k) { kont.appendChild(k); });
 
     var pasek = el("div", { class: "pasek" }, [
@@ -526,6 +527,39 @@
     kont.appendChild(historia(wl));
     window.F360.kolumny(kont, karty[0] || pasek);
     return kont;
+  }
+
+  /* Docelowe udziały (1.7): osobno dla właściciela. Porównanie po wartości, a bez ceny – po wpłatach. */
+  function kartaWag(wl) {
+    var karta = el("div", { class: "karta", id: "wagi" }, [el("h2", { text: "Docelowe udziały" + (wl ? " – " + wl : "") })]);
+    if (wl === undefined) { karta.appendChild(el("p", { class: "notka", text: "Wybierz osobę u góry, aby ustawić i porównać udziały." })); return karta; }
+    var wagi = (stan.wagi && stan.wagi[wl]) || {};
+    var wart = stan.instrumenty.map(function (i) { var p = portfel(i, wl); return p.wycena ? p.wartosc : p.wydano; });
+    var razem = wart.reduce(function (s, v) { return s + v; }, 0);
+    var sumaWag = 0;
+    stan.instrumenty.forEach(function (ins, n) {
+      var cel = wagi[ins.id];
+      sumaWag += cel || 0;
+      var jest = razem > 0 ? Math.round(wart[n] / razem * 100) : 0;
+      var pole = poleKwoty(cel === undefined ? null : cel, function (v) {
+        if (!stan.wagi) { stan.wagi = {}; }
+        if (!stan.wagi[wl]) { stan.wagi[wl] = {}; }
+        if (v === null) { delete stan.wagi[wl][ins.id]; } else { stan.wagi[wl][ins.id] = Math.max(0, Math.min(100, v)); }
+        zapisz(); przerysuj();
+      }, "Udział %: " + ins.nazwa);
+      var blok = el("div", { class: "waga", "data-waga": ins.nazwa }, [
+        el("div", { class: "wiersz" }, [el("div", { class: "nazwa" }, [el("span", { text: ins.nazwa }), el("small", { text: "jest " + jest + "%" + (cel !== undefined ? " · cel " + cel + "% · " + (jest === Math.round(cel) ? "zgodnie" : (jest < cel ? "brakuje " : "za dużo o ") + Math.round(Math.abs(cel - jest)) + " pkt") : "") })]), pole])
+      ]);
+      [["pasek-jest", jest], ["pasek-cel", cel || 0]].forEach(function (b) {
+        var tlo = el("div", { class: "waga-tlo" });
+        var w = el("div", { class: b[0] });
+        w.style.width = Math.min(100, b[1]) + "%";
+        tlo.appendChild(w); blok.appendChild(tlo);
+      });
+      karta.appendChild(blok);
+    });
+    karta.appendChild(el("p", { class: "notka" + (sumaWag > 0 && Math.abs(sumaWag - 100) > 0.01 ? " przekroczono" : ""), text: "Suma celów: " + zaokragl(sumaWag) + "% (powinno być 100%). Górny pasek: jak jest, dolny: cel." }));
+    return karta;
   }
 
   function kartaInstrumentu(ins, p, wl) {
@@ -591,7 +625,7 @@
   function podsumowanie(y, m) {
     var wynik = { suma: 0, kupiono: 0, plan: 0, instrumenty: [] };
     stan.instrumenty.forEach(function (i) {
-      var rz = suma(zakupyInstr(i, y, m));
+      var rz = suma(zakupyInstr(i, y, m).filter(function (w) { return !w.zDzieci; })); /* z konta dzieci – nie z dochodu */
       var s = rz > 0 ? rz : planMies(i, y, m);
       wynik.kupiono += rz;
       wynik.plan += planMies(i, y, m);
@@ -613,5 +647,15 @@
     return { wydano: zaokragl(wydano), wartosc: sa && !brak ? zaokragl(wartosc) : null };
   }
 
-  window.F360.inwestycje = { montuj: function (k, opcje) { kontener = k; tylkoMiesiac = !!(opcje && opcje.tylkoMiesiac); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, stanPortfela: stanPortfela };
+  /* Przeniesienie nadwyżki z konta dzieci. */
+  function dodajZDzieci(instrId, wlasciciel, data, kwota, il) {
+    var i = instrPoId(instrId);
+    var z = { id: noweId("z"), instr: instrId, data: data, ilosc: il || 0, cena: il ? zaokragl(kwota / il) : null, kwota: kwota, notatka: "z konta dzieci", wlasciciel: wlasciciel, nazwa: i.nazwa, zDzieci: true };
+    stan.zakupy.push(z); zapisz();
+    return z.id;
+  }
+  function usunZakupy(ids) { stan.zakupy = stan.zakupy.filter(function (w) { return ids.indexOf(w.id) < 0; }); zapisz(); }
+  function instrumentyLista() { return stan.instrumenty.map(function (i) { return { id: i.id, nazwa: i.nazwa, konto: i.typ === "konto" }; }); }
+
+  window.F360.inwestycje = { dodajZDzieci: dodajZDzieci, usunZakupy: usunZakupy, instrumentyLista: instrumentyLista, montuj: function (k, opcje) { kontener = k; tylkoMiesiac = !!(opcje && opcje.tylkoMiesiac); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, stanPortfela: stanPortfela };
 })();
