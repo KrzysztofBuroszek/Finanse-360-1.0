@@ -2,8 +2,8 @@
   "use strict";
 
   /* Numer wersji: 0.<etap>.<kolejna paczka>. Zwiększany z każdą paczką z kodem. */
-  var WERSJA = "1.5-test1";
-  var DATA_WERSJI = "27.12.2026";
+  var WERSJA = "1.6-test1";
+  var DATA_WERSJI = "29.12.2026";
 
   /* Nawigacja 1.4: jeden poziom według tematu; „Plan roku” osobno na dole. Zapamiętywane są tylko podzakładki (f360_nav_v2). */
   var KLUCZ_NAW = "f360_nav_v2";
@@ -17,10 +17,10 @@
     { id: "oszczednosci", nazwa: "Oszczędności", pod: [{ id: "inwestycje", nazwa: "Inwestycje" }, { id: "poduszka", nazwa: "Poduszka" }] },
     { id: "podsumowanie", nazwa: "Podsumowanie", pod: null },
     { id: "analizy", nazwa: "Analizy", pod: null, szeroki: true },
-    { id: "plan", nazwa: "Plan roku", pod: STALE_I_DOCHODY }
+    { id: "plan", nazwa: "Plan roku", pod: STALE_I_DOCHODY.concat([{ id: "paliwo", nazwa: "Paliwo" }]) }
   ];
   var menuOtwarte = false;
-  var MODULY = { "start": "start", "miesiac": "miesiac", "dochody": "dochody", "wydatki-stale": "wydatkiStale", "zaplanowane": "zaplanowane", "pojazdy": "pojazdy", "inwestycje": "inwestycje", "poduszka": "poduszka", "podsumowanie": "podsumowanie", "analizy": "analizy" };
+  var MODULY = { "start": "start", "miesiac": "miesiac", "dochody": "dochody", "wydatki-stale": "wydatkiStale", "zaplanowane": "zaplanowane", "pojazdy": "pojazdy", "inwestycje": "inwestycje", "poduszka": "poduszka", "podsumowanie": "podsumowanie", "analizy": "analizy", "paliwo": "paliwoPlan" };
   var nav = wczytajNaw();
 
   function pozycja(id) {

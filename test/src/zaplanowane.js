@@ -895,6 +895,49 @@
 
   /* ---------- plan roku ---------- */
 
+  /* Plan roku: zaplanowane wydatki według miesięcy. Dotknięcie pozycji zmienia tylko kwotę tego miesiąca. */
+  function podgladWydatkow(y) {
+    var d = el("details", { class: "karta", id: "podglad-planu" });
+    if (ui.otwarte.podglad !== false) { d.open = true; }
+    d.addEventListener("toggle", function () { ui.otwarte.podglad = d.open; });
+    var razem = 0;
+    var bloki = [];
+    for (var m = 0; m < 12; m++) {
+      (function (m) {
+        var lista = wystapienia(y, m);
+        if (!lista.length) { return; }
+        var s = 0; lista.forEach(function (x) { s += x.o.kwota; });
+        razem += s;
+        bloki.push(el("div", { class: "wiersz podglad-mies" }, [el("div", { class: "nazwa", text: MIESIACE[m] }), el("strong", { text: zl(zaokragl(s)) })]));
+        lista.forEach(function (x) {
+          var klucz = x.w.id + "|" + x.idx;
+          bloki.push(el("button", { class: "wiersz podwiersz podglad-poz", onclick: function () { ui.podglad = ui.podglad === klucz ? null : klucz; przerysuj(); } }, [
+            el("span", { class: "nazwa", text: x.w.nazwa + (x.o.wyk !== null ? " ✓" : "") }),
+            el("span", { text: zl(x.o.kwota) })
+          ]));
+          if (ui.podglad !== klucz) { return; }
+          var pole = poleKwoty(x.o.kwota, null, "Kwota: " + x.w.nazwa);
+          bloki.push(el("div", { class: "edytor" }, [
+            el("p", { class: "notka", text: "Kwota planowana tylko na: " + MIESIACE[m] + " " + y }),
+            pole,
+            el("div", { class: "pasek" }, [
+              el("button", { class: "przycisk podglad-zapisz", text: "Zapisz", onclick: function () {
+                var v = liczba(pole.value);
+                if (v === null || v < 0) { pole.focus(); return; }
+                x.o.kwota = v; ui.podglad = null; zapisz(); przerysuj();
+              } }),
+              el("button", { class: "przycisk cichy", text: "Anuluj", onclick: function () { ui.podglad = null; przerysuj(); } })
+            ])
+          ]));
+        });
+      })(m);
+    }
+    d.appendChild(el("summary", { text: "Zaplanowane wydatki " + y + " · " + zl(zaokragl(razem)) }));
+    if (!bloki.length) { d.appendChild(el("div", { class: "puste", text: "Brak zaplanowanych wydatków w tym roku." })); }
+    bloki.forEach(function (b) { d.appendChild(b); });
+    return d;
+  }
+
   function widokPlanu() {
     var y = ui.rok;
     var d = rokDane(y);
@@ -913,6 +956,8 @@
 
     var zm = listaZmian(y, o);
     if (zm.length) { kont.appendChild(komunikatZmian(y, zm)); }
+
+    kont.appendChild(podgladWydatkow(y));
 
     var tab = el("div", { class: "karta" }, [el("h2", { text: "Wpłaty" })]);
     for (var m = 0; m < 12; m++) {
