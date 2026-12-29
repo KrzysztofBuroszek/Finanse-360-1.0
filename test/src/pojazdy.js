@@ -785,6 +785,19 @@
   var planKontener = null;
   var taSama = {};
 
+  /* Po zmianie jednego miesiąca tylko przelicza sumy – pola zostają, więc kursor nie znika. */
+  function odswiezSumy(karta, p, r, y) {
+    karta.querySelector(".suma-paliwa").textContent = zl(planRoku(p, r.id, y));
+    var nota = karta.querySelector(".notka.roczna");
+    if (nota) { nota.hidden = !!planMiesiecy(p, r.id, y); }
+    var razem = 0;
+    stan.pojazdy.forEach(function (x) {
+      stan.rodzaje.filter(function (z) { return z.paliwo; }).forEach(function (z) { razem = zaokragl(razem + planRoku(x, z.id, y)); });
+    });
+    var pole = planKontener.querySelector(".paliwo-razem");
+    if (pole) { pole.textContent = zl(razem); }
+  }
+
   function rysujPlanPaliwa() {
     zapamietajCzas();
     var y = ui.rok;
@@ -807,12 +820,12 @@
         var pole = poleKwoty(taSama[klucz], null, "Kwota na każdy miesiąc: " + p.nazwa);
         var karta = el("div", { class: "karta plan-paliwo", "data-pojazd": p.nazwa }, [
           el("h2", { text: p.nazwa + (paliwa.length > 1 ? " · " + r.nazwa : "") }),
-          !t && reczny > 0 ? el("p", { class: "notka", text: "Dotychczasowa kwota roczna: " + zl(reczny) + ". Obowiązuje, dopóki nie wpiszesz miesięcy." }) : null,
+          !t && reczny > 0 ? el("p", { class: "notka roczna", text: "Dotychczasowa kwota roczna: " + zl(reczny) + ". Obowiązuje, dopóki nie wpiszesz miesięcy." }) : null,
           el("div", { class: "wiersz" }, [el("div", { class: "nazwa", text: "Ta sama kwota co miesiąc" }), pole]),
           el("div", { class: "pasek" }, [el("button", { class: "przycisk cichy wszystkie-mies", text: "Wpisz we wszystkie miesiące", onclick: function () {
             var v = liczba(pole.value);
             if (v === null || v < 0) { pole.focus(); return; }
-            if (t && !window.confirm("Zastąpić wpisane już miesiące (" + p.nazwa + ", " + y + ") kwotą " + zl(v) + "?")) { return; }
+            if (planMiesiecy(p, r.id, y) && !window.confirm("Zastąpić wpisane już miesiące (" + p.nazwa + ", " + y + ") kwotą " + zl(v) + "?")) { return; }
             for (var m = 0; m < 12; m++) { ustawPlanMiesiaca(p, r.id, y, m, v); }
             taSama[klucz] = v; zapisz(); rysujPlanPaliwa();
           } })])
@@ -820,7 +833,7 @@
         MIESIACE.forEach(function (n, m) {
           karta.appendChild(el("div", { class: "wiersz" }, [
             el("div", { class: "nazwa", text: n }),
-            poleKwoty(t ? t[m] : null, function (v) { ustawPlanMiesiaca(p, r.id, y, m, v); zapisz(); rysujPlanPaliwa(); }, p.nazwa + " " + n)
+            poleKwoty(t ? t[m] : null, function (v) { ustawPlanMiesiaca(p, r.id, y, m, v); zapisz(); odswiezSumy(karta, p, r, y); }, p.nazwa + " " + n)
           ]));
         });
         karta.appendChild(el("div", { class: "suma wiersz-sum" }, [el("span", { class: "nazwa", text: "Suma roczna" }), el("strong", { class: "suma-paliwa", text: zl(rocznie) })]));
