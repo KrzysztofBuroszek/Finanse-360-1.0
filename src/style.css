@@ -352,3 +352,22 @@ button.leg[aria-pressed="true"]{background:var(--akcent-tlo);font-weight:700}
 .tabela-analiz{width:100%;border-collapse:collapse;font-size:14px}
 .tabela-analiz th,.tabela-analiz td{border-bottom:1px solid var(--linia);padding:6px 4px;text-align:right}
 .tabela-analiz th:first-child,.tabela-analiz td:first-child{text-align:left}
+
+/* 1.6-test1 */
+#podglad-planu summary{font-weight:700;cursor:pointer;padding:6px 0}
+.podglad-mies{font-weight:700}
+.podglad-mies .nazwa::first-letter{text-transform:uppercase}
+button.podglad-poz{width:100%;background:none;border:0;border-bottom:1px solid var(--linia);color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:44px;display:flex;justify-content:space-between;gap:12px}
+.plan-paliwo .wiersz .nazwa::first-letter{text-transform:uppercase}
+
+/* 1.7-test1 */
+.waga{padding-bottom:8px;border-bottom:1px solid var(--linia)}
+.waga .wiersz{border-bottom:0}
+.waga-tlo{height:8px;border-radius:4px;background:var(--akcent-tlo);margin:3px 0;overflow:hidden}
+.pasek-jest{height:100%;background:var(--akcent)}
+.pasek-cel{height:100%;background:var(--cichy)}
+button.dz-mies{width:100%;background:none;border:0;border-bottom:1px solid var(--linia);color:inherit;font:inherit;text-align:left;cursor:pointer}
+button.dz-mies .nazwa{display:flex;flex-direction:column}
+button.dz-mies .nazwa>span::first-letter{text-transform:uppercase}
+#dzieci-wydatki .wpis{flex-wrap:wrap}
+[hidden]{display:none!important}

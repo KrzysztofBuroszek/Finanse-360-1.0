@@ -81,7 +81,33 @@
     return zaokragl(s);
   }
 
+  /* Plan miesięczny (1.6): osobne pole planyMies. Kwota roczna w „plany” zostaje bez zmian
+     i obowiązuje, dopóki nie wpisano żadnego miesiąca. */
+  function planMiesiecy(poj, rodzajId, y) {
+    var r = stan.planyMies && stan.planyMies[y];
+    var t = r ? r[poj.id + "|" + rodzajId] : null;
+    return t && t.some(function (v) { return v !== null && v !== undefined; }) ? t : null;
+  }
+
+  function ustawPlanMiesiaca(poj, rodzajId, y, m, v) {
+    if (!stan.planyMies) { stan.planyMies = {}; }
+    if (!stan.planyMies[y]) { stan.planyMies[y] = {}; }
+    var k = poj.id + "|" + rodzajId;
+    if (!stan.planyMies[y][k]) { stan.planyMies[y][k] = [null, null, null, null, null, null, null, null, null, null, null, null]; }
+    stan.planyMies[y][k][m] = v;
+  }
+
+  function sumaMiesiecy(t) {
+    return zaokragl(t.reduce(function (s, v) { return s + (v || 0); }, 0));
+  }
+
   function planRoku(poj, rodzajId, y) {
+    var t = planMiesiecy(poj, rodzajId, y);
+    if (t) { return sumaMiesiecy(t); }
+    return planRocznyWpisany(poj, rodzajId, y);
+  }
+
+  function planRocznyWpisany(poj, rodzajId, y) {
     var r = stan.plany[y];
     var v = r ? r[poj.id + "|" + rodzajId] : undefined;
     return v === undefined || v === null ? 0 : v;
@@ -359,6 +385,9 @@
           stan.wydatki = stan.wydatki.filter(function (w) { return w.poj !== p.id; });
           Object.keys(stan.plany).forEach(function (r) {
             Object.keys(stan.plany[r]).forEach(function (k) { if (k.indexOf(p.id + "|") === 0) { delete stan.plany[r][k]; } });
+          });
+          Object.keys(stan.planyMies || {}).forEach(function (r) {
+            Object.keys(stan.planyMies[r]).forEach(function (k) { if (k.indexOf(p.id + "|") === 0) { delete stan.planyMies[r][k]; } });
           });
           ui.edPoj = null; ui.poj = null; zapisz(); przerysuj();
         }
@@ -669,16 +698,19 @@
 
     var tresc = el("div", { class: "kat-tresc" });
 
-    var wRoku = wydatkiPojazdu(poj, y, null, r.id);
-    var plan = planRoku(poj, r.id, y);
-    var zostalo = zaokragl(plan - suma(wRoku));
-    tresc.appendChild(el("div", { class: "wiersz podwiersz plan" }, [
-      el("div", { class: "nazwa" }, [
-        el("span", { text: "Plan roku " + y }),
-        plan > 0 ? el("small", { class: zostalo < 0 ? "przekroczono" : "", text: zostalo < 0 ? "przekroczono o " + zl(-zostalo) : "pozostało " + zl(zostalo) }) : null
-      ]),
-      poleKwoty(plan === 0 ? null : plan, function (v) { ustawPlan(poj, r.id, y, v === null ? 0 : v); zapisz(); przerysuj(); }, "Plan roku: " + r.nazwa)
-    ]));
+    if (r.paliwo) { wierszPlanuPaliwa(tresc, poj, r, y, m, sumaMies); }
+    else {
+      var wRoku = wydatkiPojazdu(poj, y, null, r.id);
+      var plan = planRoku(poj, r.id, y);
+      var zostalo = zaokragl(plan - suma(wRoku));
+      tresc.appendChild(el("div", { class: "wiersz podwiersz plan" }, [
+        el("div", { class: "nazwa" }, [
+          el("span", { text: "Plan roku " + y }),
+          plan > 0 ? el("small", { class: zostalo < 0 ? "przekroczono" : "", text: zostalo < 0 ? "przekroczono o " + zl(-zostalo) : "pozostało " + zl(zostalo) }) : null
+        ]),
+        poleKwoty(plan === 0 ? null : plan, function (v) { ustawPlan(poj, r.id, y, v === null ? 0 : v); zapisz(); przerysuj(); }, "Plan roku: " + r.nazwa)
+      ]));
+    }
 
     if (r.paliwo) {
       var sr = srednieSpalanie(poj, wMies);
@@ -722,6 +754,94 @@
     }
     d.appendChild(tresc);
     return d;
+  }
+
+  function zostaloTekst(plan, wydano) {
+    var z = zaokragl(plan - wydano);
+    return z < 0 ? "przekroczono o " + zl(-z) : "zostało " + zl(z);
+  }
+
+  /* Pojazdy: plan paliwa tylko do odczytu; wpisuje się go w Plan roku → Paliwo. */
+  function wierszPlanuPaliwa(tresc, poj, r, y, m, sumaMies) {
+    var t = planMiesiecy(poj, r.id, y);
+    var plan = t ? (t[m] || 0) : planRocznyWpisany(poj, r.id, y);
+    var wydano = t ? sumaMies : suma(wydatkiPojazdu(poj, y, null, r.id));
+    tresc.appendChild(el("div", { class: "wiersz podwiersz plan plan-paliwa" }, [
+      el("div", { class: "nazwa" }, [
+        el("span", { text: t ? "Plan: " + MIESIACE[m] + " " + y : "Plan roku " + y }),
+        plan > 0 ? el("small", { class: wydano > plan ? "przekroczono" : "", text: zostaloTekst(plan, wydano) }) : null
+      ]),
+      el("strong", { text: zl(plan) })
+    ]));
+    if (!tylkoMiesiac && window.F360.przejdzDo) {
+      tresc.appendChild(el("div", { class: "pasek" }, [
+        el("button", { class: "przycisk cichy ustaw-plan", text: "Ustaw w Plan roku → Paliwo", onclick: function () { window.F360.przejdzDo("paliwo", "plan"); } })
+      ]));
+    }
+  }
+
+  /* ---------- Plan roku → Paliwo ---------- */
+
+  var planKontener = null;
+  var taSama = {};
+
+  /* Po zmianie jednego miesiąca tylko przelicza sumy – pola zostają, więc kursor nie znika. */
+  function odswiezSumy(karta, p, r, y) {
+    karta.querySelector(".suma-paliwa").textContent = zl(planRoku(p, r.id, y));
+    var nota = karta.querySelector(".notka.roczna");
+    if (nota) { nota.hidden = !!planMiesiecy(p, r.id, y); }
+    var razem = 0;
+    stan.pojazdy.forEach(function (x) {
+      stan.rodzaje.filter(function (z) { return z.paliwo; }).forEach(function (z) { razem = zaokragl(razem + planRoku(x, z.id, y)); });
+    });
+    var pole = planKontener.querySelector(".paliwo-razem");
+    if (pole) { pole.textContent = zl(razem); }
+  }
+
+  function rysujPlanPaliwa() {
+    zapamietajCzas();
+    var y = ui.rok;
+    var k = planKontener;
+    k.innerHTML = "";
+    k.appendChild(el("div", { class: "nawig" }, [
+      el("button", { "aria-label": "Poprzedni rok", text: "‹", onclick: function () { ui.rok--; rysujPlanPaliwa(); } }),
+      el("div", { class: "tytul", text: "Rok " + y }),
+      el("button", { "aria-label": "Następny rok", text: "›", onclick: function () { ui.rok++; rysujPlanPaliwa(); } })
+    ]));
+    var paliwa = stan.rodzaje.filter(function (r) { return r.paliwo; });
+    var razem = 0;
+    stan.pojazdy.forEach(function (p) {
+      paliwa.forEach(function (r) {
+        var t = planMiesiecy(p, r.id, y);
+        var reczny = planRocznyWpisany(p, r.id, y);
+        var rocznie = planRoku(p, r.id, y);
+        razem = zaokragl(razem + rocznie);
+        var klucz = p.id + "|" + r.id;
+        var pole = poleKwoty(taSama[klucz], null, "Kwota na każdy miesiąc: " + p.nazwa);
+        var karta = el("div", { class: "karta plan-paliwo", "data-pojazd": p.nazwa }, [
+          el("h2", { text: p.nazwa + (paliwa.length > 1 ? " · " + r.nazwa : "") }),
+          !t && reczny > 0 ? el("p", { class: "notka roczna", text: "Dotychczasowa kwota roczna: " + zl(reczny) + ". Obowiązuje, dopóki nie wpiszesz miesięcy." }) : null,
+          el("div", { class: "wiersz" }, [el("div", { class: "nazwa", text: "Ta sama kwota co miesiąc" }), pole]),
+          el("div", { class: "pasek" }, [el("button", { class: "przycisk cichy wszystkie-mies", text: "Wpisz we wszystkie miesiące", onclick: function () {
+            var v = liczba(pole.value);
+            if (v === null || v < 0) { pole.focus(); return; }
+            if (planMiesiecy(p, r.id, y) && !window.confirm("Zastąpić wpisane już miesiące (" + p.nazwa + ", " + y + ") kwotą " + zl(v) + "?")) { return; }
+            for (var m = 0; m < 12; m++) { ustawPlanMiesiaca(p, r.id, y, m, v); }
+            taSama[klucz] = v; zapisz(); rysujPlanPaliwa();
+          } })])
+        ]);
+        MIESIACE.forEach(function (n, m) {
+          karta.appendChild(el("div", { class: "wiersz" }, [
+            el("div", { class: "nazwa", text: n }),
+            poleKwoty(t ? t[m] : null, function (v) { ustawPlanMiesiaca(p, r.id, y, m, v); zapisz(); odswiezSumy(karta, p, r, y); }, p.nazwa + " " + n)
+          ]));
+        });
+        karta.appendChild(el("div", { class: "suma wiersz-sum" }, [el("span", { class: "nazwa", text: "Suma roczna" }), el("strong", { class: "suma-paliwa", text: zl(rocznie) })]));
+        k.appendChild(karta);
+      });
+    });
+    if (!stan.pojazdy.length || !paliwa.length) { k.appendChild(el("p", { class: "notka", text: "Brak pojazdu lub rodzaju kosztu oznaczonego jako paliwo (okno Pojazdy)." })); }
+    else { k.appendChild(el("div", { class: "karta" }, [el("div", { class: "wiersz" }, [el("div", { class: "nazwa", text: "Paliwo razem w roku " + y }), el("strong", { class: "paliwo-razem", text: zl(razem) })])])); }
   }
 
   /* ---------- widok roczny ---------- */
@@ -827,5 +947,6 @@
   }
   function lista() { return stan.pojazdy.map(function (p) { return { id: p.id, nazwa: p.nazwa }; }); }
 
+  window.F360.paliwoPlan = { montuj: function (k) { planKontener = k; wczytajCzas(); rysujPlanPaliwa(); } };
   window.F360.pojazdy = { dodajPaliwo: dodajPaliwo, lista: lista, montuj: function (k, opcje) { kontener = k; tylkoMiesiac = !!(opcje && opcje.tylkoMiesiac); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie };
 })();
