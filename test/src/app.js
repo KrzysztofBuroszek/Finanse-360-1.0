@@ -2,7 +2,7 @@
   "use strict";
 
   /* Numer wersji: 0.<etap>.<kolejna paczka>. Zwiększany z każdą paczką z kodem. */
-  var WERSJA = "1.8-test1";
+  var WERSJA = "1.8-test2";
   var DATA_WERSJI = "30.12.2026";
 
   /* Nawigacja 1.4: jeden poziom według tematu; „Plan roku” osobno na dole. Zapamiętywane są tylko podzakładki (f360_nav_v2). */

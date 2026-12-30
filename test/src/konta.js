@@ -12,6 +12,13 @@
     { id: "poduszka", nazwa: "Poduszka" },
     { id: "dzieci", nazwa: "Dzieci zaplanowane" }
   ];
+  var WSPOLNA_CZESC = " Na początku wpisujesz stan na 1 stycznia 2027, potem raz w miesiącu stan z banku na koniec miesiąca.";
+  var OPISY = {
+    wspolne: "Powinno być = początek miesiąca + dochody − zapłacone wydatki i wpłaty na inne konta, inwestycje, pojazdy. Różnica z bankiem to wydatki niezaplanowane (albo wpływy). Najpierw oznacz, co zapłacone." + WSPOLNA_CZESC,
+    zaplanowane: "Powinno być = początek miesiąca + zatwierdzone wpłaty − wykonane wydatki. Różnicę możesz wyrównać z notatką." + WSPOLNA_CZESC,
+    poduszka: "Powinno być = początek miesiąca + wpłaty − wypłaty. Różnicę możesz wyrównać z notatką." + WSPOLNA_CZESC,
+    dzieci: "Powinno być = początek miesiąca + stałe wpływy i dopłata − wykonane wydatki i przeniesienia. Stan na 1 stycznia to ta sama liczba co w oknie Zaplanowane dzieci." + WSPOLNA_CZESC
+  };
   var teraz = new Date();
   var ui = { widok: "miesiac", rok: teraz.getFullYear(), miesiac: teraz.getMonth(), wyrownaj: null };
   var stan = wczytaj();
@@ -169,7 +176,7 @@
 
   function kartaKonta(k, y, m) {
     var p = przebieg(k.id, y, m);
-    var karta = el("div", { class: "karta konto", "data-konto": k.id }, [el("h2", { text: k.nazwa })]);
+    var karta = el("div", { class: "karta konto", "data-konto": k.id }, [el("h2", { text: k.nazwa }, [window.F360.info(k.nazwa, OPISY[k.id])])]);
     var pierwszy = y === OD_ROKU && m === 0;
     if (pierwszy) {
       karta.appendChild(wiersz("Stan na 1 stycznia " + OD_ROKU, poleStanu(stanStart(k.id), k.nazwa + " – stan na 1 stycznia", function (v) {
@@ -177,7 +184,7 @@
       }), "konto-start"));
     }
     if (p.baza === null) {
-      karta.appendChild(el("p", { class: "notka", text: "Wpisz stan na 1 stycznia " + OD_ROKU + " (w styczniu " + OD_ROKU + ")." }));
+      if (!pierwszy) { karta.appendChild(wiersz("Brak stanu na 1 stycznia " + OD_ROKU, "–", "konto-brak")); }
     } else {
       karta.appendChild(wiersz(p.od ? "Na początek miesiąca (wyliczone – brak stanu z banku)" : "Na początek miesiąca", zl(p.baza), "konto-baza"));
       p.ruchy.forEach(function (x) { if (Math.abs(x[1]) > 0.004) { karta.appendChild(wiersz(x[0], znak(x[1]), "konto-ruch")); } });

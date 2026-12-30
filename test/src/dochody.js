@@ -263,7 +263,7 @@
     var cele = celePrzeznaczen(ui.rok, m);
     var sumaCelow = 0;
     var kartaP = el("div", { class: "karta", id: "przeznaczenia" }, [el("h2", { text: "Przeznaczenie dochodu" })]);
-    kartaP.appendChild(el("div", { class: "wiersz naglowek-celow" }, [el("div", { class: "nazwa" }), el("span", { class: "cel", text: "Cel z planu" }, [window.F360.info("Cel z planu", "Kwota z Planu roku i innych okien, liczona automatycznie. To nie są jeszcze wydane pieniądze. Kwotę faktycznie przeznaczoną wpisujesz obok.")]), el("span", { class: "przezn-kol", text: "Przeznaczone" })]));
+    kartaP.appendChild(el("div", { class: "wiersz naglowek-celow" }, [el("div", { class: "nazwa" }), el("span", { class: "cel", text: "Cel z planu" }, [window.F360.info("Cel z planu", "Kwota z Planu roku i innych okien, liczona automatycznie. To nie są jeszcze wydane pieniądze. " + (ui.rok >= AUTO_OD ? "„Przeznaczone” liczy się samo z zapłaconych pozycji, wpłat i zakupów – niczego tu nie wpisujesz." : "Kwotę faktycznie przeznaczoną wpisujesz obok."))]), el("span", { class: "przezn-kol", text: "Przeznaczone" })]));
     var auto = ui.rok >= AUTO_OD;
     var kwoty = przeznaczone(r, ui.rok, m);
     listaPrzeznaczen(ui.rok).forEach(function (p) {
@@ -278,10 +278,9 @@
       ]));
     });
     kartaP.appendChild(el("div", { class: "suma wiersz-sum" }, [el("span", { class: "nazwa", text: "Suma przeznaczeń" }), el("span", { class: "cel", "data-cel": "suma", text: zl(sumaCelow) }), el("span", { class: "przezn-kol", text: zl(sumaPrzeznaczen(r, ui.rok, m)) })]));
-    kartaP.appendChild(el("p", { class: "notka", text: auto ? "„Przeznaczone” liczy się samo z zapłaconych pozycji, wpłat i zakupów. Niczego tu nie wpisujesz." : "Cel liczy się sam z planu roku. Kwotę przeznaczoną wpisujesz." }));
     if (auto) {
       kartaP.appendChild(el("div", { class: "wiersz" }, [
-        el("div", { class: "nazwa" }, [el("span", { text: "Limit wpłaty na zaplanowane" }), el("small", { text: "opcjonalny – dla wyliczania wpłat" })]),
+        el("div", { class: "nazwa" }, [el("span", { text: "Limit wpłaty na zaplanowane" }), window.F360.info("Limit wpłaty na zaplanowane", "Pole opcjonalne. Gdy wpiszesz kwotę, wyliczane wpłaty na Zaplanowane nie przekroczą jej w tym miesiącu.")]),
         poleKwoty(limitZaplanowane(ui.rok, m), "brak", function (v) {
           if (v === null) { delete r.przezn[m].zaplanowane; } else { r.przezn[m].zaplanowane = v; }
           zapisz(); przerysuj();
