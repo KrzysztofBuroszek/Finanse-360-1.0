@@ -42,7 +42,7 @@
       var dane = [];
       for (var m = 0; m < 12; m++) {
         var d = window.F360.podsumowanie.dane(rok, m);
-        dane.push({ d: d.dochod, w: d.stale + d.zaplanowane + d.inwestycje + d.poduszka + d.pojazdy, z: d.wynik, p: d.prognoza });
+        dane.push({ d: d.dochod, w: d.stale + d.zaplanowane + d.inwestycje + d.poduszka + d.pojazdy + d.dzieci + d.niezaplanowane, z: d.wynik, p: d.prognoza });
       }
       var max = Math.max(1, Math.max.apply(null, dane.map(function (x) { return Math.max(x.d, x.w); })));
       var w = el("div", "slupki");
@@ -79,6 +79,17 @@
       k.appendChild(el("p", "notka", "Różnica dotyczy tylko pozycji już opłaconych lub wykonanych."));
       return k;
     },
+    niezaplanowane: function () {
+      var k = karta("niezaplanowane", "Wydatki niezaplanowane " + rok);
+      var w = [], suma = 0;
+      for (var m = 0; m < 12; m++) {
+        var v = window.F360.konta.niezaplanowane(rok, m);
+        if (v) { suma += v; w.push([MIES[m], (v < 0 ? "wpływ " : "") + zl(Math.abs(v))]); }
+      }
+      if (w.length) { w.push(["Razem", (suma < 0 ? "wpływ " : "") + zl(Math.abs(suma))]); k.appendChild(tabela(["Miesiąc", "Kwota"], w)); }
+      else { k.appendChild(el("p", "puste", "Brak danych. Wpisuj stany konta Wspólne w oknie Bank/konta (od 2027).")); }
+      return k;
+    },
     nadchodzace: function () {
       var k = karta("nadchodzace", "Najbliższe 3 miesiące");
       var t = new Date();
@@ -93,7 +104,7 @@
       return k;
     }
   };
-  var UKLAD = ["pigulka", "porownanie", "nadchodzace"];
+  var UKLAD = ["pigulka", "porownanie", "niezaplanowane", "nadchodzace"];
 
   function rysuj() {
     kontener.innerHTML = "";

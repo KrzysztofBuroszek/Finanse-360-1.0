@@ -371,3 +371,10 @@ button.dz-mies .nazwa{display:flex;flex-direction:column}
 button.dz-mies .nazwa>span::first-letter{text-transform:uppercase}
 #dzieci-wydatki .wpis{flex-wrap:wrap}
 [hidden]{display:none!important}
+
+/* Bank/konta (1.8) */
+.konto-oczek,.konto-bank,.konto-niezapl{font-weight:600}
+.konto-ruch{font-size:.92em;opacity:.85}
+.konto-kor{display:flex;align-items:center;gap:8px}
+.konto-uwaga{background:var(--ostrzez-tlo);color:var(--ostrzez);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:.9em}
+.konto input.kwota{min-width:8em}

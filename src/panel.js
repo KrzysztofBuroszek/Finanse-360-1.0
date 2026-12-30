@@ -45,6 +45,8 @@
         { nazwa: "Zaplanowane", v: d.zaplanowane },
         { nazwa: "Pojazdy", v: d.pojazdy, opis: d.listaPojazdow.filter(function (x) { return x.suma > 0; }).map(function (x) { return [x.nazwa, x.suma]; }) },
         { nazwa: "Oszczędności", v: d.inwestycje + d.poduszka, opis: [["Inwestycje", d.inwestycje], ["Poduszka", d.poduszka]] },
+        { nazwa: "Dopłata dla dzieci", v: d.dzieci },
+        { nazwa: "Niezaplanowane", v: Math.max(0, d.niezaplanowane) },
         { nazwa: "Zostaje", v: d.wynik, kolor: "#3fa56b" }
       ], { id: "kolo-podzial" }));
       if (d.wynik < -0.004) { k.appendChild(el("p", "notka przekroczono", "Brakuje " + zl(-d.wynik) + " – wydatki są większe niż dochody.")); }

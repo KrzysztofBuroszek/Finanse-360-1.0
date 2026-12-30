@@ -340,6 +340,18 @@
 
   window.F360 = window.F360 || {};
   window.F360.dzieci = {
+    /* Dla Bank/konta, Dochodów i Podsumowania (tylko odczyt). Konto działa od 2027. */
+    /* Stan na 1 stycznia 2027: ta sama liczba co w „Ustawieniach konta”. */
+    saldoStart: function () { var v = stan.saldoPocz[OD_ROKU]; return typeof v === "number" ? v : null; },
+    ustawSaldoStart: function (v) { if (v === null) { delete stan.saldoPocz[OD_ROKU]; } else { stan.saldoPocz[OD_ROKU] = v; } zapisz(); },
+    przeplyw: function (y, m) {
+      var r = { wplywy: 0, korekty: 0, wykonane: 0, przeniesione: 0, doplata: 0 };
+      if (y < OD_ROKU) { return r; }
+      var d = miesiacDane(y, m);
+      wystapienia(y, m).forEach(function (x) { if (x.o.wyk !== null) { r.wykonane += x.o.wyk; } });
+      r.wplywy = d.wplywy; r.korekty = d.korekty; r.przeniesione = d.przeniesione; r.doplata = d.doplata; r.wykonane = zaokragl(r.wykonane);
+      return r;
+    },
     montuj: function (k) {
       kontener = k;
       var c = window.F360.czas;
