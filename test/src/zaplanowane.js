@@ -1076,6 +1076,23 @@
       Object.keys(stan.lata).forEach(function (k) { if (byly.indexOf(k) < 0) { delete stan.lata[k]; } });
       return r;
     },
+    /* Dla Podsumowania: wpłata planowana i faktyczna oraz zapis jednej z nich (jak w oknie Zaplanowane). */
+    wplataMiesiaca: function (y, m) {
+      if (!maDane(y)) { return { plan: 0, fakt: null }; }
+      var byly = Object.keys(stan.lata);
+      var obow = oblicz(y).wplata[m];
+      var w = stan.lata[y].wplaty[m];
+      var r = { plan: w.zatw !== null ? w.zatw : obow, fakt: w.wplacona };
+      Object.keys(stan.lata).forEach(function (k) { if (byly.indexOf(k) < 0) { delete stan.lata[k]; } });
+      return r;
+    },
+    ustawKwote: function (y, m, tryb, v) {
+      var w = rokDane(y).wplaty[m];
+      if (tryb !== "plan") { w.wplacona = v; }
+      else if (v === null) { w.zatw = null; w.zabl = false; }
+      else { w.zatw = v; w.zabl = true; }
+      zapisz();
+    },
     kategorieDzieci: kategorieDzieci, wyjmijDzieci: wyjmijDzieci, oddajDzieci: oddajDzieci,
     montuj: function (k, opcje) {
       kontener = k;

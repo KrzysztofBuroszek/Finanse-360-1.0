@@ -657,5 +657,13 @@
   function usunZakupy(ids) { stan.zakupy = stan.zakupy.filter(function (w) { return ids.indexOf(w.id) < 0; }); zapisz(); }
   function instrumentyLista() { return stan.instrumenty.map(function (i) { return { id: i.id, nazwa: i.nazwa, konto: i.typ === "konto" }; }); }
 
-  window.F360.inwestycje = { dodajZDzieci: dodajZDzieci, usunZakupy: usunZakupy, instrumentyLista: instrumentyLista, montuj: function (k, opcje) { kontener = k; tylkoMiesiac = !!(opcje && opcje.tylkoMiesiac); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, stanPortfela: stanPortfela };
+  /* Dla Podsumowania: instrumenty w miesiącu (plan i zakupy) oraz zapis planu. */
+  function instrumentyMiesiaca(y, m) {
+    return stan.instrumenty.map(function (i) {
+      return { id: i.id, nazwa: i.nazwa, plan: planMies(i, y, m), fakt: suma(zakupyInstr(i, y, m).filter(function (w) { return !w.zDzieci; })) };
+    });
+  }
+  function ustawPlanKwote(y, m, id, v) { var i = instrPoId(id); if (i) { ustawPlanMies(i, y, m, v); zapisz(); } }
+
+  window.F360.inwestycje = { instrumentyMiesiaca: instrumentyMiesiaca, ustawPlanKwote: ustawPlanKwote, dodajZDzieci: dodajZDzieci, usunZakupy: usunZakupy, instrumentyLista: instrumentyLista, montuj: function (k, opcje) { kontener = k; tylkoMiesiac = !!(opcje && opcje.tylkoMiesiac); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, stanPortfela: stanPortfela };
 })();
