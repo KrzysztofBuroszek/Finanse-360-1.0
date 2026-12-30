@@ -40,6 +40,8 @@
     var inw = F.inwestycje && F.inwestycje.podsumowanie ? F.inwestycje.podsumowanie(y, m).suma : 0;
     var pod = F.poduszka && F.poduszka.podsumowanie ? F.poduszka.podsumowanie(y, m).suma : 0;
     var wp = F.zaplanowane && F.zaplanowane.wplata ? F.zaplanowane.wplata(y, m) : 0;
+    var dz = F.dzieci.przeplyw(y, m).doplata;
+    var nz = F.konta.niezaplanowane(y, m);
     var przyszly = y * 12 + m > teraz.getFullYear() * 12 + teraz.getMonth();
     /* Prognoza: miesiąc w przyszłości, są niezapłacone pozycje stałe albo brak rzeczywistych dochodów. */
     var prognoza = przyszly || s.niezaplacone > 0 || !d.rzeczywiste;
@@ -49,7 +51,8 @@
       inwestycje: zaokragl(inw),
       poduszka: zaokragl(pod),
       pojazdy: p.suma, listaPojazdow: p.pojazdy,
-      wynik: zaokragl(d.dochod - s.suma - wp - inw - pod - p.suma), prognoza: prognoza
+      dzieci: dz, niezaplanowane: nz,
+      wynik: zaokragl(d.dochod - s.suma - wp - inw - pod - p.suma - dz - nz), prognoza: prognoza
     };
   }
 
@@ -59,17 +62,17 @@
   }
 
   function dlaRoku(y) {
-    var r = { dochod: 0, roznica: 0, stale: 0, zaplanowane: 0, inwestycje: 0, poduszka: 0, pojazdy: 0, wynik: 0, miesiace: [], kategorie: {}, pojazdyLista: {}, kolejnoscKat: [], kolejnoscPoj: [] };
+    var r = { dochod: 0, roznica: 0, stale: 0, zaplanowane: 0, inwestycje: 0, poduszka: 0, pojazdy: 0, dzieci: 0, niezaplanowane: 0, wynik: 0, miesiace: [], kategorie: {}, pojazdyLista: {}, kolejnoscKat: [], kolejnoscPoj: [] };
     for (var m = 0; m < 12; m++) {
       var d = dane(y, m);
       r.miesiace.push(d);
-      r.dochod += d.dochod; r.roznica += d.roznica; r.stale += d.stale; r.zaplanowane += d.zaplanowane; r.inwestycje += d.inwestycje; r.poduszka += d.poduszka; r.pojazdy += d.pojazdy;
+      r.dochod += d.dochod; r.roznica += d.roznica; r.stale += d.stale; r.zaplanowane += d.zaplanowane; r.inwestycje += d.inwestycje; r.poduszka += d.poduszka; r.pojazdy += d.pojazdy; r.dzieci += d.dzieci; r.niezaplanowane += d.niezaplanowane;
       d.kategorie.forEach(function (k) { if (r.kolejnoscKat.indexOf(k.nazwa) < 0) { r.kolejnoscKat.push(k.nazwa); } });
       d.listaPojazdow.forEach(function (k) { if (r.kolejnoscPoj.indexOf(k.nazwa) < 0) { r.kolejnoscPoj.push(k.nazwa); } });
       dodajDoMapy(r.kategorie, d.kategorie);
       dodajDoMapy(r.pojazdyLista, d.listaPojazdow);
     }
-    r.wynik = zaokragl(r.dochod - r.stale - r.zaplanowane - r.inwestycje - r.poduszka - r.pojazdy);
+    r.wynik = zaokragl(r.dochod - r.stale - r.zaplanowane - r.inwestycje - r.poduszka - r.pojazdy - r.dzieci - r.niezaplanowane);
     return r;
   }
 
@@ -120,6 +123,10 @@
       wiersz("Poduszka bezpieczeństwa", zl(d.poduszka), "p-poduszka"),
       wiersz("Koszty pojazdu", zl(d.pojazdy), "p-pojazdy")
     ];
+    if (d.dzieci) { wiersze.splice(3, 0, wiersz("Dopłata dla dzieci", zl(d.dzieci), "p-dzieci")); }
+    if (d.niezaplanowane) {
+      wiersze.push(d.niezaplanowane > 0 ? wiersz("Wydatki niezaplanowane", zl(d.niezaplanowane), "p-niezapl") : wiersz("Niezaplanowane wpływy", zl(-d.niezaplanowane), "p-niezapl"));
+    }
     var w = el("div", { class: "wynik" + (d.wynik < 0 ? " minus" : "") }, [
       el("span", null, [document.createTextNode(etykietaWyniku), prognoza ? el("span", { class: "znacznik", text: " (prognoza)" }) : null,
         window.F360.info(etykietaWyniku, "Dochody minus wszystkie pozycje z tej karty. Gdy nie ma jeszcze kwot rzeczywistych, liczy się plan (wtedy widać „prognoza”).")]),
@@ -172,12 +179,14 @@
       wiersze.push({ nazwa: n, wciecie: true, klasa: "t-kat", wart: r.miesiace.map(function (d) { var x = d.kategorie.filter(function (k) { return k.nazwa === n; })[0]; return x ? x.suma : 0; }) });
     });
     w("Wpłaty na Wydatki zaplanowane", "zaplanowane", "t-zapl");
+    w("Dopłata dla dzieci", "dzieci", "t-zapl");
     w("Inwestycje", "inwestycje", "t-inw");
     w("Poduszka bezpieczeństwa", "poduszka", "t-pod");
     w("Koszty pojazdu", "pojazdy", "t-poj");
     r.kolejnoscPoj.forEach(function (n) {
       wiersze.push({ nazwa: n, wciecie: true, klasa: "t-pojazd", wart: r.miesiace.map(function (d) { var x = d.listaPojazdow.filter(function (k) { return k.nazwa === n; })[0]; return x ? x.suma : 0; }) });
     });
+    w("Wydatki niezaplanowane", "niezaplanowane", "t-niezapl");
     wiersze.push({ nazwa: "Wynik", wart: r.miesiace.map(function (d) { return d.wynik; }), klasa: "t-wynik", znak: true, komorki: r.miesiace.map(function (d) { return d.prognoza ? "prognoza" : ""; }) });
     var tab = tabelaRoku(wiersze, function (m) { ui.miesiac = m; ui.widok = "miesiac"; przerysuj(); });
     tab.className += " tylko-szeroki";

@@ -11,6 +11,7 @@
     ["pozyczka", "Spłata pożyczki"],
     ["poduszka", "Poduszka bezpieczeństwa"]
   ];
+  var AUTO_OD = 2027; /* od tego roku „Przeznaczone” liczy się samo z faktycznych wpłat; wcześniej zostaje wpisane ręcznie */
   var JEDNORAZOWY = "jednorazowy";
 
   var stan = wczytaj();
@@ -107,10 +108,30 @@
     return suma;
   }
 
-  function sumaPrzeznaczen(r, m) {
+  function listaPrzeznaczen(y) {
+    return y >= AUTO_OD ? PRZEZNACZENIA.concat([["dzieci", "Dopłata dla dzieci"]]) : PRZEZNACZENIA;
+  }
+
+  /* Kwoty przeznaczone w miesiącu. */
+  function przeznaczone(r, y, m) {
+    if (y < AUTO_OD) { return (r && r.przezn[m]) || {}; }
+    var F = window.F360;
+    var ws = F.wydatkiStale.podsumowanie(y, m);
+    return {
+      stale: Math.round((ws.zaplacone - ws.zaplaconePozyczki) * 100) / 100,
+      zaplanowane: F.zaplanowane.wplacono(y, m),
+      inwestycje: F.inwestycje.podsumowanie(y, m).kupiono,
+      pozyczka: ws.zaplaconePozyczki,
+      poduszka: F.poduszka.wplacono(y, m),
+      dzieci: F.dzieci.przeplyw(y, m).doplata
+    };
+  }
+
+  function sumaPrzeznaczen(r, y, m) {
+    var w = przeznaczone(r, y, m);
     var suma = 0;
-    PRZEZNACZENIA.forEach(function (p) { suma += r.przezn[m][p[0]] || 0; });
-    return suma;
+    listaPrzeznaczen(y).forEach(function (p) { suma += w[p[0]] || 0; });
+    return Math.round(suma * 100) / 100;
   }
 
   /* ---------- pomocnicze DOM ---------- */
@@ -176,7 +197,8 @@
       zaplanowane: F.zaplanowane.wplata(y, m),
       inwestycje: F.inwestycje.podsumowanie(y, m).plan,
       pozyczka: ws.planPozyczek,
-      poduszka: F.poduszka.plan(y, m)
+      poduszka: F.poduszka.plan(y, m),
+      dzieci: F.dzieci.przeplyw(y, m).doplata
     };
   }
 
@@ -242,22 +264,33 @@
     var sumaCelow = 0;
     var kartaP = el("div", { class: "karta", id: "przeznaczenia" }, [el("h2", { text: "Przeznaczenie dochodu" })]);
     kartaP.appendChild(el("div", { class: "wiersz naglowek-celow" }, [el("div", { class: "nazwa" }), el("span", { class: "cel", text: "Cel z planu" }, [window.F360.info("Cel z planu", "Kwota z Planu roku i innych okien, liczona automatycznie. To nie są jeszcze wydane pieniądze. Kwotę faktycznie przeznaczoną wpisujesz obok.")]), el("span", { class: "przezn-kol", text: "Przeznaczone" })]));
-    PRZEZNACZENIA.forEach(function (p) {
+    var auto = ui.rok >= AUTO_OD;
+    var kwoty = przeznaczone(r, ui.rok, m);
+    listaPrzeznaczen(ui.rok).forEach(function (p) {
       sumaCelow += cele[p[0]];
       kartaP.appendChild(el("div", { class: "wiersz" }, [
         el("div", { class: "nazwa", text: p[1] }),
         el("span", { class: "cel", "data-cel": p[0], text: zl(cele[p[0]]) }),
-        poleKwoty(r.przezn[m][p[0]] !== undefined ? r.przezn[m][p[0]] : null, "0", function (v) {
+        auto ? el("span", { class: "przezn-kol", "data-przezn": p[0], text: zl(kwoty[p[0]] || 0) }) : poleKwoty(r.przezn[m][p[0]] !== undefined ? r.przezn[m][p[0]] : null, "0", function (v) {
           if (v === null) { delete r.przezn[m][p[0]]; } else { r.przezn[m][p[0]] = v; }
           zapisz(); przerysuj();
         }, p[1])
       ]));
     });
-    kartaP.appendChild(el("div", { class: "suma wiersz-sum" }, [el("span", { class: "nazwa", text: "Suma przeznaczeń" }), el("span", { class: "cel", "data-cel": "suma", text: zl(sumaCelow) }), el("span", { class: "przezn-kol", text: zl(sumaPrzeznaczen(r, m)) })]));
-    kartaP.appendChild(el("p", { class: "notka", text: "Cel liczy się sam z planu roku. Kwotę przeznaczoną wpisujesz." }));
+    kartaP.appendChild(el("div", { class: "suma wiersz-sum" }, [el("span", { class: "nazwa", text: "Suma przeznaczeń" }), el("span", { class: "cel", "data-cel": "suma", text: zl(sumaCelow) }), el("span", { class: "przezn-kol", text: zl(sumaPrzeznaczen(r, ui.rok, m)) })]));
+    kartaP.appendChild(el("p", { class: "notka", text: auto ? "„Przeznaczone” liczy się samo z zapłaconych pozycji, wpłat i zakupów. Niczego tu nie wpisujesz." : "Cel liczy się sam z planu roku. Kwotę przeznaczoną wpisujesz." }));
+    if (auto) {
+      kartaP.appendChild(el("div", { class: "wiersz" }, [
+        el("div", { class: "nazwa" }, [el("span", { text: "Limit wpłaty na zaplanowane" }), el("small", { text: "opcjonalny – dla wyliczania wpłat" })]),
+        poleKwoty(limitZaplanowane(ui.rok, m), "brak", function (v) {
+          if (v === null) { delete r.przezn[m].zaplanowane; } else { r.przezn[m].zaplanowane = v; }
+          zapisz(); przerysuj();
+        }, "Limit wpłaty na zaplanowane")
+      ]));
+    }
     kont.appendChild(kartaP);
 
-    var niedobor = sumaPrzeznaczen(r, m) - dochodMiesiaca(r, m);
+    var niedobor = sumaPrzeznaczen(r, ui.rok, m) - dochodMiesiaca(r, m);
     if (niedobor > 0.004) {
       kont.appendChild(el("div", { class: "niedobor" }, [el("span", { text: "Niedobór" }), el("span", { text: zl(niedobor) })]));
     } else {
@@ -354,13 +387,14 @@
     var jedn = []; var razem = []; var przezn = []; var niedob = [];
     for (var b = 0; b < 12; b++) {
       var js = 0; r.jedn[b].forEach(function (x) { js += x.kwota; });
-      jedn.push(js); razem.push(dochodMiesiaca(r, b)); przezn.push(sumaPrzeznaczen(r, b));
-      niedob.push(Math.max(0, sumaPrzeznaczen(r, b) - dochodMiesiaca(r, b)));
+      jedn.push(js); razem.push(dochodMiesiaca(r, b)); przezn.push(sumaPrzeznaczen(r, ui.rok, b));
+      niedob.push(Math.max(0, przezn[b] - razem[b]));
     }
     wiersze.push({ nazwa: "Dochody jednorazowe", wart: jedn, wciecie: true, klasa: "t-poz" });
     wiersze.push({ nazwa: "Dochód razem", wart: razem, klasa: "t-wynik" });
-    PRZEZNACZENIA.forEach(function (p) {
-      var w = []; for (var c = 0; c < 12; c++) { w.push(r.przezn[c][p[0]] || 0); }
+    var kwotyRoku = []; for (var q = 0; q < 12; q++) { kwotyRoku.push(przeznaczone(r, ui.rok, q)); }
+    listaPrzeznaczen(ui.rok).forEach(function (p) {
+      var w = []; for (var c = 0; c < 12; c++) { w.push(kwotyRoku[c][p[0]] || 0); }
       wiersze.push({ nazwa: p[1], wart: w, wciecie: true, klasa: "t-poz" });
     });
     wiersze.push({ nazwa: "Suma przeznaczeń", wart: przezn, klasa: "t-kat" });
@@ -500,7 +534,7 @@
     var r = stan.lata[y];
     var w = [];
     for (var m = 0; m < 12; m++) {
-      var przezn = r && r.przezn[m] ? sumaPrzeznaczen(r, m) : 0;
+      var przezn = y >= AUTO_OD || (r && r.przezn[m]) ? sumaPrzeznaczen(r, y, m) : 0;
       w.push(Math.max(0, Math.round((przezn - podsumowanie(y, m).dochod) * 100) / 100));
     }
     return w;

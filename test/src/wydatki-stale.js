@@ -681,7 +681,7 @@
 
   /* Dla okna Podsumowanie: zapłacone według zapłaconej kwoty, niezapłacone według planu. */
   function podsumowanie(y, m) {
-    var wynik = { suma: 0, plan: 0, niezaplacone: 0, doZaplaty: 0, zaplacone: 0, planPozyczek: 0, kategorie: [] };
+    var wynik = { suma: 0, plan: 0, niezaplacone: 0, doZaplaty: 0, zaplacone: 0, planPozyczek: 0, zaplaconePozyczki: 0, kategorie: [] };
     stan.kategorie.forEach(function (k) {
       var s = 0;
       stan.pozycje.forEach(function (p) {
@@ -692,6 +692,7 @@
         wynik.plan += pl;
         if (z !== null) { wynik.zaplacone += z; }
         if (p.pozyczka) { wynik.planPozyczek += pl; }
+        if (p.pozyczka && z !== null) { wynik.zaplaconePozyczki += z; }
         if (z === null && pl > 0) { wynik.niezaplacone++; wynik.doZaplaty += pl; }
       });
       wynik.suma += s;

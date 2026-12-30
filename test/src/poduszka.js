@@ -251,5 +251,5 @@
   }
 
   window.F360 = window.F360 || {};
-  window.F360.poduszka = { wplacono: wplatyMies, plan: planMies, montuj: function (c, opcje) { kontener = c; tylkoMiesiac = !!(opcje && opcje.tylkoMiesiac); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, stanKonta: function () { return { uzbierano: uzbierano(), cel: stan.cel || 0 }; } };
+  window.F360.poduszka = { przeplyw: function (y, m) { return { wplaty: wplatyMies(y, m), wyplaty: wyplatyMies(y, m) }; }, wplacono: wplatyMies, plan: planMies, montuj: function (c, opcje) { kontener = c; tylkoMiesiac = !!(opcje && opcje.tylkoMiesiac); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, stanKonta: function () { return { uzbierano: uzbierano(), cel: stan.cel || 0 }; } };
 })();

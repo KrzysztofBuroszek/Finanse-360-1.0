@@ -26,7 +26,7 @@
     var ws = F.wydatkiStale.podsumowanie(y, m);
     var inw = F.inwestycje.podsumowanie(y, m);
     var poWszystkich = F.podsumowanie.dane(y, m).wynik;
-    var wydane = ws.zaplacone + F.zaplanowane.wplacono(y, m) + inw.kupiono + F.poduszka.wplacono(y, m) + F.pojazdy.podsumowanie(y, m).suma;
+    var wydane = ws.zaplacone + F.zaplanowane.wplacono(y, m) + inw.kupiono + F.poduszka.wplacono(y, m) + F.pojazdy.podsumowanie(y, m).suma + F.dzieci.przeplyw(y, m).doplata + F.konta.niezaplanowane(y, m);
     var dochod = F.dochody.podsumowanie(y, m).dochod;
     return { dochod: dochod, wydane: wydane, zostalo: dochod - wydane, po: poWszystkich, doZaplaty: ws.doZaplaty };
   }

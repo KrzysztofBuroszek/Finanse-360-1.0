@@ -1062,6 +1062,20 @@
   }
 
   window.F360.zaplanowane = {
+    /* Dla Bank/konta (tylko odczyt): faktyczne ruchy konta w miesiącu. */
+    przeplyw: function (y, m) {
+      var r = { wplaty: 0, korekty: 0, wydatki: 0, niezatwierdzona: false };
+      if (!maDane(y)) { return r; }
+      var byly = Object.keys(stan.lata);
+      var w = stan.lata[y] && stan.lata[y].wplaty[m];
+      r.wplaty = w && w.wplacona !== null && w.wplacona !== undefined ? w.wplacona : 0;
+      r.niezatwierdzona = (!w || w.wplacona === null) && oblicz(y).wplata[m] > 0;
+      r.korekty = korektyMiesiaca(y, m);
+      wystapienia(y, m).forEach(function (x) { if (x.o.wyk !== null) { r.wydatki += x.o.wyk; } });
+      r.wydatki = zaokragl(r.wydatki);
+      Object.keys(stan.lata).forEach(function (k) { if (byly.indexOf(k) < 0) { delete stan.lata[k]; } });
+      return r;
+    },
     kategorieDzieci: kategorieDzieci, wyjmijDzieci: wyjmijDzieci, oddajDzieci: oddajDzieci,
     montuj: function (k, opcje) {
       kontener = k;
