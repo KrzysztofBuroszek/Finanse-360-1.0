@@ -547,5 +547,22 @@
     return typeof v === "number" ? v : null;
   }
 
-  window.F360.dochody = { montuj: function (k, opcje) { kontener = k; ustawDozwolone(opcje); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, niedobory: niedobory, limitZaplanowane: limitZaplanowane };
+  /* Dla Podsumowania: źródła dochodu w miesiącu i zapis jednej kwoty. */
+  function zrodlaMiesiaca(y, m) {
+    var r = stan.lata[y];
+    var l = stan.zrodla.map(function (z) {
+      var pl = r && r.plan[z.id] ? r.plan[z.id][m] : null;
+      var rz = r && r.rzecz[z.id] ? r.rzecz[z.id][m] : null;
+      return { id: z.id, nazwa: z.nazwa, plan: pl, fakt: rz };
+    });
+    var j = 0; ((r && r.jedn[m]) || []).forEach(function (w) { j += w.kwota; });
+    return { zrodla: l, jednorazowe: j };
+  }
+  function ustawKwote(y, m, id, tryb, v) {
+    var byl = ui.rok; ui.rok = y; var r = rok(); ui.rok = byl;
+    (tryb === "plan" ? r.plan : r.rzecz)[id][m] = v;
+    zapisz();
+  }
+
+  window.F360.dochody = { zrodlaMiesiaca: zrodlaMiesiaca, ustawKwote: ustawKwote, montuj: function (k, opcje) { kontener = k; ustawDozwolone(opcje); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie, niedobory: niedobory, limitZaplanowane: limitZaplanowane };
 })();

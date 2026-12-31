@@ -3,7 +3,7 @@
 
   var MIESIACE = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
   var teraz = new Date();
-  var ui = { widok: "rok", rok: teraz.getFullYear(), miesiac: teraz.getMonth() };
+  var ui = { tryb: "fakt", otwarte: {}, komorka: null, widok: "rok", rok: teraz.getFullYear(), miesiac: teraz.getMonth() };
   var kontener = null;
 
   function zaokragl(n) { return Math.round(n * 100) / 100; }
@@ -76,6 +76,76 @@
     return r;
   }
 
+  /* ---------- drzewo pozycji (1.9): jeden tryb naraz – faktyczne albo plan ---------- */
+
+  function liczba(t) { t = String(t).replace(/\s/g, "").replace(",", "."); if (t === "") { return null; } var n = parseFloat(t); return isNaN(n) || n < 0 ? undefined : zaokragl(n); }
+
+  function lisc(klucz, nazwa, v, ustaw, okno) { return { klucz: klucz, nazwa: nazwa, v: v || 0, puste: v === null || v === undefined, ustaw: ustaw || null, okno: okno || null }; }
+  function galaz(klucz, nazwa, dzieci, klasa) {
+    return { klucz: klucz, nazwa: nazwa, klasa: klasa, dzieci: dzieci, v: zaokragl(dzieci.reduce(function (a, d) { return a + d.v; }, 0)) };
+  }
+
+  function drzewo(y, m, tryb) {
+    var F = window.F360, plan = tryb === "plan";
+    var minelo = y * 12 + m <= teraz.getFullYear() * 12 + teraz.getMonth();
+    var d = F.dochody.zrodlaMiesiaca(y, m);
+    var doch = d.zrodla.map(function (z) {
+      return lisc("d:" + z.id, z.nazwa, plan ? z.plan : z.fakt, function (v) { F.dochody.ustawKwote(y, m, z.id, tryb, v); });
+    });
+    if (!plan) { doch.push(lisc("d:jedn", "Dochody jednorazowe", d.jednorazowe, null, ["dochody"])); }
+    var stale = F.wydatkiStale.pozycjeMiesiaca(y, m).map(function (k) {
+      return galaz("k:" + k.id, k.nazwa, k.pozycje.map(function (p) {
+        return lisc("s:" + p.id, p.nazwa, plan ? p.plan : p.fakt, function (v) { F.wydatkiStale.ustawKwote(y, m, p.id, tryb, v); });
+      }), "t-kat");
+    });
+    var wp = F.zaplanowane.wplataMiesiaca(y, m);
+    var zapl = lisc("zapl", "Wpłata na Zaplanowane", plan ? wp.plan : wp.fakt, function (v) { F.zaplanowane.ustawKwote(y, m, tryb, v); });
+    var doplata = plan || minelo ? F.dzieci.przeplyw(y, m).doplata : 0;
+    var inw = F.inwestycje.instrumentyMiesiaca(y, m).map(function (i) {
+      return plan ? lisc("i:" + i.id, i.nazwa, i.plan, function (v) { F.inwestycje.ustawPlanKwote(y, m, i.id, v); })
+        : lisc("i:" + i.id, i.nazwa, i.fakt, null, ["inwestycje", "oszczednosci"]);
+    });
+    var pod = plan ? lisc("pod", "Poduszka – wpłata", F.poduszka.plan(y, m), function (v) { F.poduszka.ustawPlanKwote(y, m, v); })
+      : lisc("pod", "Poduszka – wpłaty", F.poduszka.wplacono(y, m), null, ["poduszka", "oszczednosci"]);
+    var poj = F.pojazdy.pojazdyMiesiaca(y, m).map(function (p) {
+      if (!plan) { return lisc("p:" + p.id, p.nazwa, p.fakt, null, ["pojazdy"]); }
+      return galaz("p:" + p.id, p.nazwa, p.paliwa.map(function (r) {
+        return lisc("pp:" + p.id + ":" + r.id, r.nazwa + " " + p.nazwa, r.plan, function (v) { F.pojazdy.ustawPlanPaliwa(y, m, p.id, r.id, v); });
+      }), "t-pojazd");
+    });
+    var w = [
+      galaz("dochody", "Dochody", doch, "t-dochod"),
+      galaz("stale", "Wydatki stałe", stale, "t-stale"),
+      galaz("zg", "Zaplanowane", [zapl], "t-zapl"),
+      galaz("dzg", "Dopłata dla dzieci", [lisc("dz", "Dopłata (liczona sama)", doplata, null, ["dzieci"])], "t-zapl"),
+      galaz("inw", "Inwestycje", inw, "t-inw"),
+      galaz("podg", "Poduszka bezpieczeństwa", [pod], "t-pod"),
+      galaz("poj", plan ? "Pojazdy (plan paliwa)" : "Koszty pojazdu", poj, "t-poj")
+    ];
+    if (!plan) {
+      var nz = F.konta.niezaplanowane(y, m);
+      var n = galaz("nz", "Wydatki niezaplanowane", [lisc("nzl", "Z konta Wspólne", nz, null, ["konta"])], "t-niezapl");
+      w.push(n);
+    }
+    var wynik = zaokragl(w.reduce(function (a, g, i) { return a + (i === 0 ? g.v : -g.v); }, 0));
+    return { grupy: w, wynik: wynik };
+  }
+
+  /* Łączy drzewa z 12 miesięcy w wiersze tabeli (kolejność jak przy pierwszym wystąpieniu). */
+  function polacz(listy) {
+    var kolej = [], mapa = {};
+    listy.forEach(function (lista, m) {
+      lista.forEach(function (w) {
+        if (!mapa[w.klucz]) { mapa[w.klucz] = { klucz: w.klucz, nazwa: w.nazwa, klasa: w.klasa, mies: [], galaz: !!w.dzieci }; kolej.push(mapa[w.klucz]); }
+        mapa[w.klucz].mies[m] = w;
+      });
+    });
+    kolej.forEach(function (x) {
+      if (x.galaz) { x.dzieci = polacz(x.mies.length ? Array.apply(null, Array(12)).map(function (_, m) { return x.mies[m] ? x.mies[m].dzieci : []; }) : []); }
+    });
+    return kolej;
+  }
+
   /* ---------- widoki ---------- */
 
   /* Wspólny miesiąc i rok we wszystkich oknach (1.1): tylko widok, dane się nie zmieniają. */
@@ -89,14 +159,19 @@
   }
 
   function przerysuj() {
+    var y0 = window.scrollY;
+    var op = kontener.querySelector(".tabela-roku-opak"); var x0 = op ? op.scrollLeft : 0;
     zapamietajCzas();
     kontener.innerHTML = "";
     kontener.appendChild(el("h1", { text: "Podsumowanie" }));
-    function przycisk(klucz, tekst) {
-      return el("button", { class: ui.widok === klucz ? "aktywna" : "", text: tekst, onclick: function () { ui.widok = klucz; przerysuj(); } });
+    function przycisk(pole, klucz, tekst) {
+      return el("button", { class: ui[pole] === klucz ? "aktywna" : "", "data-wybor": klucz, text: tekst, onclick: function () { ui[pole] = klucz; ui.komorka = null; przerysuj(); } });
     }
-    kontener.appendChild(el("div", { class: "zakladki" }, [przycisk("rok", "Rok"), przycisk("miesiac", "Miesiąc")]));
+    kontener.appendChild(el("div", { class: "zakladki" }, [przycisk("widok", "rok", "Rok"), przycisk("widok", "miesiac", "Miesiąc")]));
+    kontener.appendChild(el("div", { class: "zakladki pods-tryb" }, [przycisk("tryb", "fakt", "Faktyczne"), przycisk("tryb", "plan", "Plan")]));
     kontener.appendChild(ui.widok === "rok" ? widokRoku() : widokMiesiaca());
+    op = kontener.querySelector(".tabela-roku-opak"); if (op) { op.scrollLeft = x0; }
+    window.scrollTo(window.scrollX, y0);
   }
 
   function nawigacja(tytul, wstecz, dalej) {
@@ -107,93 +182,114 @@
     ]);
   }
 
-  function wiersz(nazwa, wartosc, klasa, podpis) {
-    return el("div", { class: "wiersz" }, [
-      el("div", { class: "nazwa" }, [el("span", { text: nazwa }), podpis ? el("small", { text: podpis }) : null]),
-      el("strong", { class: klasa || "", text: wartosc })
-    ]);
+  function przejdz(okno, m) {
+    ui.miesiac = m; zapamietajCzas();
+    window.F360.przejdzDo(okno[0], okno[1]);
   }
 
-  function kartaWyniku(d, etykietaWyniku, prognoza) {
-    var wiersze = [
-      wiersz("Dochody", zl(d.dochod), "p-dochody", d.roznica !== 0 ? "względem planu " + znak(d.roznica) : ""),
-      wiersz("Wydatki stałe", zl(d.stale), "p-stale"),
-      wiersz("Wpłaty na Wydatki zaplanowane", zl(d.zaplanowane), "p-zaplanowane"),
-      wiersz("Inwestycje", zl(d.inwestycje), "p-inwestycje"),
-      wiersz("Poduszka bezpieczeństwa", zl(d.poduszka), "p-poduszka"),
-      wiersz("Koszty pojazdu", zl(d.pojazdy), "p-pojazdy")
-    ];
-    if (d.dzieci) { wiersze.splice(3, 0, wiersz("Dopłata dla dzieci", zl(d.dzieci), "p-dzieci")); }
-    if (d.niezaplanowane) {
-      wiersze.push(d.niezaplanowane > 0 ? wiersz("Wydatki niezaplanowane", zl(d.niezaplanowane), "p-niezapl") : wiersz("Niezaplanowane wpływy", zl(-d.niezaplanowane), "p-niezapl"));
-    }
-    var w = el("div", { class: "wynik" + (d.wynik < 0 ? " minus" : "") }, [
-      el("span", null, [document.createTextNode(etykietaWyniku), prognoza ? el("span", { class: "znacznik", text: " (prognoza)" }) : null,
-        window.F360.info(etykietaWyniku, "Dochody minus wszystkie pozycje z tej karty. Gdy nie ma jeszcze kwot rzeczywistych, liczy się plan (wtedy widać „prognoza”).")]),
-      el("strong", { class: "p-wynik", text: znak(d.wynik) })
+  function pole(w, etykieta, poZapisie) {
+    var i = el("input", { type: "text", inputmode: "decimal", class: "kwota", placeholder: "0", "aria-label": etykieta });
+    if (!w.puste) { i.value = String(w.v).replace(".", ","); }
+    i.addEventListener("change", function () {
+      var v = liczba(i.value);
+      if (v === undefined) { i.value = w.puste ? "" : String(w.v).replace(".", ","); return; }
+      w.ustaw(v); poZapisie();
+    });
+    return i;
+  }
+
+  function kartaWyniku(grupy, wynik, etykieta) {
+    var wiersze = grupy.filter(function (g) { return g.v || g.klucz === "dochody" || g.klucz === "stale"; }).map(function (g) {
+      return el("div", { class: "wiersz" }, [el("div", { class: "nazwa", text: g.nazwa }), el("strong", { text: zl(g.v) })]);
+    });
+    var w = el("div", { class: "wynik" + (wynik < 0 ? " minus" : "") }, [
+      el("span", null, [document.createTextNode(etykieta + (ui.tryb === "plan" ? " (plan)" : " (faktycznie)")),
+        window.F360.info(etykieta, "„Faktyczne” liczy tylko to, co wpisane, zapłacone lub kupione. „Plan” liczy tylko plan. Poprawiasz pozycje po rozwinięciu wiersza. Kwoty będące sumą wielu wpisów poprawiasz w ich oknie.")]),
+      el("strong", { class: "p-wynik", text: znak(wynik) })
     ]);
     return el("div", { class: "karta" }, wiersze.concat([w]));
   }
 
-  function listaKart(tytul, nazwy, mapa, klasa) {
-    var k = el("div", { class: "karta" }, [el("h2", { text: tytul })]);
-    if (!nazwy.length) { k.appendChild(el("div", { class: "puste", text: "Brak danych." })); }
-    nazwy.forEach(function (n) {
-      k.appendChild(el("div", { class: "wiersz " + klasa, "data-nazwa": n }, [el("div", { class: "nazwa", text: n }), el("strong", { text: zl(mapa[n] || 0) })]));
-    });
-    return k;
+  function przelacz(klucz) { ui.otwarte[klucz] = !ui.otwarte[klucz]; ui.komorka = null; przerysuj(); }
+  function naglowekGalezi(x) {
+    return el("button", { class: "galaz", "data-klucz": x.klucz, "aria-expanded": ui.otwarte[x.klucz] ? "true" : "false", text: (ui.otwarte[x.klucz] ? "▾ " : "▸ ") + x.nazwa, onclick: function () { przelacz(x.klucz); } });
   }
-
-
-  var tabelaRoku = window.F360.tabela;
 
   function widokRoku() {
     var y = ui.rok;
     var kont = el("div");
-    kont.appendChild(nawigacja("Rok " + y, function () { ui.rok--; przerysuj(); }, function () { ui.rok++; przerysuj(); }));
-    var r = dlaRoku(y);
-    var cokolwiekPrognoza = r.miesiace.some(function (d) { return d.prognoza; });
-    kont.appendChild(kartaWyniku(r, "Wynik roku", cokolwiekPrognoza));
+    kont.appendChild(nawigacja("Rok " + y, function () { ui.rok--; ui.komorka = null; przerysuj(); }, function () { ui.rok++; ui.komorka = null; przerysuj(); }));
+    var lata = [];
+    for (var m = 0; m < 12; m++) { lata.push(drzewo(y, m, ui.tryb)); }
+    var wiersze = polacz(lata.map(function (d) { return d.grupy; }));
+    var sumy = wiersze.map(function (x) { return { klucz: x.klucz, nazwa: x.nazwa, v: zaokragl(x.mies.reduce(function (a, w) { return a + (w ? w.v : 0); }, 0)) }; });
+    var wynikRoku = zaokragl(lata.reduce(function (a, d) { return a + d.wynik; }, 0));
+    kont.appendChild(kartaWyniku(sumy, wynikRoku, "Wynik roku"));
 
-    var siatka = el("div", { class: "kafelki" });
-    for (var m = 0; m < 12; m++) {
-      (function (m) {
-        var d = r.miesiace[m];
-        siatka.appendChild(el("button", {
-          class: "kafelek" + (d.wynik < 0 ? " z-niedoborem" : ""), "data-miesiac": String(m),
-          onclick: function () { ui.miesiac = m; ui.widok = "miesiac"; przerysuj(); }
-        }, [
-          el("span", { class: "mies", text: MIESIACE[m] }),
-          el("span", { class: "kw", text: znak(d.wynik) }),
-          el("span", { class: "zn", text: d.prognoza ? "prognoza" : "" })
-        ]));
-      })(m);
-    }
-    siatka.className += " tylko-waski";
+    var siatka = el("div", { class: "kafelki tylko-waski" });
+    lata.forEach(function (d, m) {
+      siatka.appendChild(el("button", { class: "kafelek" + (d.wynik < 0 ? " z-niedoborem" : ""), "data-miesiac": String(m), onclick: function () { ui.miesiac = m; ui.widok = "miesiac"; przerysuj(); } }, [
+        el("span", { class: "mies", text: MIESIACE[m] }), el("span", { class: "kw", text: znak(d.wynik) })
+      ]));
+    });
     kont.appendChild(siatka);
-    var wiersze = [];
-    function w(nazwa, pole, klasa) { wiersze.push({ nazwa: nazwa, wart: r.miesiace.map(function (d) { return d[pole]; }), klasa: klasa }); }
-    w("Dochody", "dochod", "t-dochod");
-    w("Wydatki stałe", "stale", "t-stale");
-    r.kolejnoscKat.forEach(function (n) {
-      wiersze.push({ nazwa: n, wciecie: true, klasa: "t-kat", wart: r.miesiace.map(function (d) { var x = d.kategorie.filter(function (k) { return k.nazwa === n; })[0]; return x ? x.suma : 0; }) });
+    [["stale", "Wydatki stałe wg kategorii", "kat-roku"], ["poj", ui.tryb === "plan" ? "Plan paliwa wg pojazdu" : "Koszty pojazdu wg pojazdu", "poj-roku"]].forEach(function (o) {
+      var g = wiersze.filter(function (x) { return x.klucz === o[0]; })[0];
+      var k = el("div", { class: "karta tylko-waski" }, [el("h2", { text: o[1] })]);
+      if (!g.dzieci.length) { k.appendChild(el("div", { class: "puste", text: "Brak danych." })); }
+      g.dzieci.forEach(function (d) {
+        var suma = zaokragl(d.mies.reduce(function (a, w) { return a + (w ? w.v : 0); }, 0));
+        k.appendChild(el("div", { class: "wiersz " + o[2], "data-nazwa": d.nazwa }, [el("div", { class: "nazwa", text: d.nazwa }), el("strong", { text: zl(suma) })]));
+      });
+      kont.appendChild(k);
     });
-    w("Wpłaty na Wydatki zaplanowane", "zaplanowane", "t-zapl");
-    w("Dopłata dla dzieci", "dzieci", "t-zapl");
-    w("Inwestycje", "inwestycje", "t-inw");
-    w("Poduszka bezpieczeństwa", "poduszka", "t-pod");
-    w("Koszty pojazdu", "pojazdy", "t-poj");
-    r.kolejnoscPoj.forEach(function (n) {
-      wiersze.push({ nazwa: n, wciecie: true, klasa: "t-pojazd", wart: r.miesiace.map(function (d) { var x = d.listaPojazdow.filter(function (k) { return k.nazwa === n; })[0]; return x ? x.suma : 0; }) });
+
+    var tab = el("table", { class: "tabela-roku pods-tabela" });
+    var h = el("tr", null, [el("th", { class: "nz", text: "" })]);
+    MIESIACE.forEach(function (n, m) {
+      h.appendChild(el("th", null, [el("button", { class: "mies-gl", "data-miesiac": String(m), text: n.slice(0, 3), onclick: function () { ui.miesiac = m; ui.widok = "miesiac"; przerysuj(); } })]));
     });
-    w("Wydatki niezaplanowane", "niezaplanowane", "t-niezapl");
-    wiersze.push({ nazwa: "Wynik", wart: r.miesiace.map(function (d) { return d.wynik; }), klasa: "t-wynik", znak: true, komorki: r.miesiace.map(function (d) { return d.prognoza ? "prognoza" : ""; }) });
-    var tab = tabelaRoku(wiersze, function (m) { ui.miesiac = m; ui.widok = "miesiac"; przerysuj(); });
-    tab.className += " tylko-szeroki";
-    kont.appendChild(tab);
-    var l1 = listaKart("Wydatki stałe wg kategorii", r.kolejnoscKat, r.kategorie, "kat-roku"); l1.className += " tylko-waski";
-    var l2 = listaKart("Koszty pojazdu wg pojazdu", r.kolejnoscPoj, r.pojazdyLista, "poj-roku"); l2.className += " tylko-waski";
-    kont.appendChild(l1); kont.appendChild(l2);
+    h.appendChild(el("th", { text: "Rok" }));
+    tab.appendChild(el("thead", null, [h]));
+    var b = el("tbody");
+    function kw(v) { return v === 0 ? "–" : (v < 0 ? "−" : "") + Math.abs(Math.round(v)).toLocaleString("pl-PL"); }
+    function dodaj(x, poziom) {
+      var tr = el("tr", { class: (x.klasa || "") + (poziom ? " wciete poziom" + poziom : ""), "data-wiersz": x.klucz });
+      tr.appendChild(el("td", { class: "nz" }, [x.galaz ? naglowekGalezi(x) : el("span", { text: x.nazwa })]));
+      var suma = 0;
+      for (var m = 0; m < 12; m++) {
+        (function (m) {
+          var w = x.mies[m];
+          var v = w ? w.v : 0;
+          suma += v;
+          var td = el("td", { class: v === 0 ? "zero" : "", "data-m": String(m) });
+          var id = x.klucz + "|" + m;
+          if (w && w.ustaw && ui.komorka === id) {
+            var i = pole(w, x.nazwa + " " + MIESIACE[m], function () { ui.komorka = null; przerysuj(); });
+            i.addEventListener("keydown", function (e) { if (e.key === "Enter") { i.blur(); } if (e.key === "Escape") { ui.komorka = null; przerysuj(); } });
+            td.appendChild(i);
+          } else if (w && w.ustaw) {
+            td.appendChild(el("button", { class: "komorka", "aria-label": "Edytuj " + x.nazwa + " " + MIESIACE[m], text: kw(v), onclick: function () {
+              ui.komorka = id; przerysuj();
+              var p = kontener.querySelector(".tabela-roku input"); if (p) { p.focus(); p.select(); }
+            } }));
+          } else if (w && w.okno) {
+            td.appendChild(el("button", { class: "komorka odsylacz", "aria-label": "Otwórz " + x.nazwa + " " + MIESIACE[m], text: kw(v), onclick: function () { przejdz(w.okno, m); } }));
+          } else { td.textContent = kw(v); }
+          tr.appendChild(td);
+        })(m);
+      }
+      tr.appendChild(el("td", { class: "rok-suma", text: kw(zaokragl(suma)) }));
+      b.appendChild(tr);
+      if (x.galaz && ui.otwarte[x.klucz]) { x.dzieci.forEach(function (d) { dodaj(d, poziom + 1); }); }
+    }
+    wiersze.forEach(function (x) { dodaj(x, 0); });
+    var wr = el("tr", { class: "t-wynik" }, [el("td", { class: "nz", text: "Wynik" })]);
+    lata.forEach(function (d) { wr.appendChild(el("td", { class: d.wynik < 0 ? "minus" : "", text: kw(d.wynik) })); });
+    wr.appendChild(el("td", { class: "rok-suma", text: kw(wynikRoku) }));
+    b.appendChild(wr);
+    tab.appendChild(b);
+    kont.appendChild(el("div", { class: "tabela-roku-opak tylko-szeroki" }, [tab]));
     kont.appendChild(window.F360.wydatkiStale.tabelaZaplaconych(y, przerysuj));
     return kont;
   }
@@ -205,14 +301,24 @@
     kont.appendChild(nawigacja(MIESIACE[m] + " " + y,
       function () { if (ui.miesiac === 0) { ui.miesiac = 11; ui.rok--; } else { ui.miesiac--; } przerysuj(); },
       function () { if (ui.miesiac === 11) { ui.miesiac = 0; ui.rok++; } else { ui.miesiac++; } przerysuj(); }));
-    var d = dane(y, m);
-    kont.appendChild(kartaWyniku(d, "Wynik miesiąca", d.prognoza));
-    var kat = {}; var nk = [];
-    d.kategorie.forEach(function (k) { kat[k.nazwa] = k.suma; nk.push(k.nazwa); });
-    var poj = {}; var np = [];
-    d.listaPojazdow.forEach(function (k) { poj[k.nazwa] = k.suma; np.push(k.nazwa); });
-    kont.appendChild(listaKart("Wydatki stałe wg kategorii", nk, kat, "kat-roku"));
-    kont.appendChild(listaKart("Koszty pojazdu wg pojazdu", np, poj, "poj-roku"));
+    var d = drzewo(y, m, ui.tryb);
+    kont.appendChild(kartaWyniku(d.grupy, d.wynik, "Wynik miesiąca"));
+    var karta = el("div", { class: "karta", id: "pods-pozycje" }, [el("h2", { text: "Pozycje" })]);
+    function dodaj(x, poziom) {
+      if (x.dzieci) {
+        karta.appendChild(el("div", { class: "wiersz poziom" + poziom, "data-wiersz": x.klucz }, [el("div", { class: "nazwa" }, [naglowekGalezi(x)]), el("strong", { text: zl(x.v) })]));
+        if (ui.otwarte[x.klucz]) {
+          if (!x.dzieci.length) { karta.appendChild(el("div", { class: "puste", text: "Brak pozycji." })); }
+          x.dzieci.forEach(function (c) { dodaj(c, poziom + 1); });
+        }
+        return;
+      }
+      var prawa = x.ustaw ? pole(x, x.nazwa, przerysuj)
+        : el("div", { class: "pods-odczyt" }, [el("strong", { text: zl(x.v) }), x.okno ? el("button", { class: "przycisk cichy", text: "Otwórz", "aria-label": "Otwórz " + x.nazwa, onclick: function () { przejdz(x.okno, m); } }) : null]);
+      karta.appendChild(el("div", { class: "wiersz poziom" + poziom, "data-wiersz": x.klucz }, [el("div", { class: "nazwa", text: x.nazwa }), prawa]));
+    }
+    d.grupy.forEach(function (g) { dodaj(g, 0); });
+    kont.appendChild(karta);
     return kont;
   }
 

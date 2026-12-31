@@ -948,5 +948,20 @@
   function lista() { return stan.pojazdy.map(function (p) { return { id: p.id, nazwa: p.nazwa }; }); }
 
   window.F360.paliwoPlan = { montuj: function (k) { planKontener = k; wczytajCzas(); rysujPlanPaliwa(); } };
-  window.F360.pojazdy = { dodajPaliwo: dodajPaliwo, lista: lista, montuj: function (k, opcje) { kontener = k; tylkoMiesiac = !!(opcje && opcje.tylkoMiesiac); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie };
+  /* Dla Podsumowania: na pojazd miesięczny plan paliwa i poniesione koszty. */
+  function pojazdyMiesiaca(y, m) {
+    var paliwa = stan.rodzaje.filter(function (r) { return r.paliwo; });
+    return stan.pojazdy.map(function (p) {
+      return { id: p.id, nazwa: p.nazwa, fakt: suma(wydatkiPojazdu(p, y, m, null)), paliwa: paliwa.map(function (r) {
+        var t = planMiesiecy(p, r.id, y);
+        return { id: r.id, nazwa: r.nazwa, plan: t ? t[m] : null };
+      }) };
+    });
+  }
+  function ustawPlanPaliwa(y, m, pojId, rodzajId, v) {
+    var p = stan.pojazdy.filter(function (x) { return x.id === pojId; })[0];
+    if (p) { ustawPlanMiesiaca(p, rodzajId, y, m, v); zapisz(); }
+  }
+
+  window.F360.pojazdy = { pojazdyMiesiaca: pojazdyMiesiaca, ustawPlanPaliwa: ustawPlanPaliwa, dodajPaliwo: dodajPaliwo, lista: lista, montuj: function (k, opcje) { kontener = k; tylkoMiesiac = !!(opcje && opcje.tylkoMiesiac); wczytajCzas(); przerysuj(); }, podsumowanie: podsumowanie };
 })();

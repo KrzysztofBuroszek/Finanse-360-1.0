@@ -728,5 +728,18 @@
     return wynik;
   }
 
-  window.F360.wydatkiStale = { porownanie: porownanie, montuj: function (k, opcje) { kontener = k; ustawDozwolone(opcje); wczytajCzas(); przerysuj(); }, planPoNazwie: planPoNazwie, podsumowanie: podsumowanie, nowaPozyczka: nowaPozyczka, tabelaZaplaconych: tabelaZaplaconych };
+  /* Dla Podsumowania: pozycje miesiąca według kategorii i zapis jednej kwoty. */
+  function pozycjeMiesiaca(y, m) {
+    return stan.kategorie.map(function (k) {
+      return { id: k.id, nazwa: k.nazwa, pozycje: stan.pozycje.filter(function (p) { return p.kat === k.id && widoczna(p, y, m); }).map(function (p) {
+        return { id: p.id, nazwa: p.nazwa, plan: plan(p, y, m), fakt: zaplacone(p, y, m) };
+      }) };
+    });
+  }
+  function ustawKwote(y, m, id, tryb, v) {
+    tablica(tryb === "plan" ? rokDane(y).nadp : rokDane(y).zapl, id)[m] = v;
+    zapisz();
+  }
+
+  window.F360.wydatkiStale = { pozycjeMiesiaca: pozycjeMiesiaca, ustawKwote: ustawKwote, porownanie: porownanie, montuj: function (k, opcje) { kontener = k; ustawDozwolone(opcje); wczytajCzas(); przerysuj(); }, planPoNazwie: planPoNazwie, podsumowanie: podsumowanie, nowaPozyczka: nowaPozyczka, tabelaZaplaconych: tabelaZaplaconych };
 })();

@@ -378,3 +378,17 @@ button.dz-mies .nazwa>span::first-letter{text-transform:uppercase}
 .konto-kor{display:flex;align-items:center;gap:8px}
 .konto-uwaga{background:var(--ostrzez-tlo);color:var(--ostrzez);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:.9em}
 .konto input.kwota{min-width:8em}
+
+/* Podsumowanie – edycja (1.9) */
+.pods-tryb{margin-top:-4px}
+button.galaz{background:none;border:0;padding:4px 0;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer}
+button.komorka{background:none;border:0;border-bottom:1px dashed var(--linia);padding:2px 0;min-width:100%;color:inherit;font:inherit;text-align:right;cursor:pointer}
+button.komorka.odsylacz{border-bottom-style:none;color:var(--akcent)}
+.tabela-roku tr.poziom2 .nz{padding-left:40px}
+#pods-pozycje .poziom1{padding-left:14px}
+#pods-pozycje .poziom2{padding-left:28px}
+#pods-pozycje input.kwota{width:8em}
+.pods-odczyt{display:flex;align-items:center;gap:8px}
+#app .tabela-roku.pods-tabela th,#app .tabela-roku.pods-tabela td{padding-left:5px;padding-right:5px}
+#app .tabela-roku.pods-tabela .nz{min-width:150px;white-space:normal}
+#app .tabela-roku.pods-tabela input.kwota{width:64px;padding:4px}
