@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Kalkulator premii oparty na arkuszu Premie_Podsumowanie.">
+  <title>Kalkulator premii</title>
+  <style>
+    :root { color-scheme: light; --ink:#172033; --muted:#667085; --line:#e5e9f0; --bg:#f5f7fb; --accent:#2457d6; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    main { max-width:1050px; margin:40px auto; padding:0 20px 48px; }
+    header { margin-bottom:26px; }
+    h1 { margin:0 0 6px; font-size:clamp(28px,4vw,38px); letter-spacing:-.03em; }
+    .sub { margin:0; color:var(--muted); }
+    .panel { background:white; border:1px solid var(--line); border-radius:16px; padding:22px; box-shadow:0 8px 28px rgba(20,35,70,.045); }
+    .input-row { display:flex; flex-wrap:wrap; align-items:end; gap:18px; }
+    label { display:block; font-weight:650; margin-bottom:7px; }
+    input { width:min(100%,320px); padding:12px 14px; border:1px solid #cbd3df; border-radius:10px; font:inherit; font-size:18px; }
+    input:focus { outline:3px solid rgba(36,87,214,.15); border-color:var(--accent); }
+    .hint { color:var(--muted); font-size:13px; margin-top:6px; }
+    .totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:20px; }
+    .metric { padding:15px; border-radius:12px; background:#f7f9fc; border:1px solid var(--line); }
+    .metric span { display:block; color:var(--muted); font-size:13px; }
+    .metric strong { display:block; font-size:22px; margin-top:3px; font-variant-numeric:tabular-nums; }
+    .table-wrap { overflow-x:auto; margin-top:22px; }
+    table { width:100%; border-collapse:collapse; min-width:720px; }
+    th,td { padding:13px 12px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+    th { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; font-weight:700; }
+    th:first-child,td:first-child { text-align:left; }
+    tbody tr:last-child td { border-bottom:0; }
+    td.final { font-weight:750; color:#173f9f; }
+    tfoot td { border-top:2px solid #cbd3df; font-weight:750; }
+    .section-title { margin:28px 0 8px; font-size:18px; }
+    details { margin-top:20px; border-top:1px solid var(--line); padding-top:16px; }
+    summary { cursor:pointer; font-weight:650; }
+    .logic { color:#475467; font-size:14px; max-width:850px; }
+    code { background:#f1f3f7; border-radius:5px; padding:2px 5px; }
+    .notice { margin-top:18px; padding:12px 14px; border-radius:10px; background:#fff8e8; color:#78530a; font-size:13px; }
+    footer { margin-top:24px; color:var(--muted); font-size:12px; }
+    @media (max-width:650px) { main { margin:24px auto; } .panel { padding:16px; } .totals { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Kalkulator premii</h1>
+    <p class="sub">Model naliczania zgodny z arkuszem „Premie_Podsumowanie”.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="calc-title">
+    <h2 id="calc-title" class="section-title" style="margin-top:0">Dane wejściowe</h2>
+    <div class="input-row">
+      <div>
+        <label for="profit">Zysk (zł)</label>
+        <input id="profit" type="number" inputmode="decimal" step="0.01" value="0">
+        <div class="hint">Odpowiednik komórki „Premie_Tabela 1”!A2.</div>
+      </div>
+    </div>
+
+    <div class="totals" aria-live="polite">
+      <div class="metric"><span>Zysk pomniejszony o gwarancje</span><strong id="pool">0,00 zł</strong></div>
+      <div class="metric"><span>Suma naliczonych premii</span><strong id="sum">800,00 zł</strong></div>
+      <div class="metric"><span>Suma maksymalnych premii</span><strong id="max">3 450,00 zł</strong></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Pracownik</th>
+            <th>Gwarancja</th>
+            <th>Udział w puli</th>
+            <th>Kwota po limicie</th>
+            <th>Dodatkowy podział</th>
+            <th>Premia końcowa</th>
+            <th>Maksimum</th>
+          </tr>
+        </thead>
+        <tbody id="results"></tbody>
+        <tfoot>
+          <tr>
+            <td>Razem</td><td id="t-guarantee"></td><td>100%</td><td></td><td></td><td id="t-final"></td><td id="t-max"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <details>
+      <summary>Logika obliczeń zastosowana w aplikacji</summary>
+      <div class="logic">
+        <p>Wartości stałe z arkusza: gwarancje: Anna 500 zł, Natalia 0 zł, Barbara 300 zł, Łukasz 0 zł. Maksima: odpowiednio 1 000 zł, 900 zł, 900 zł i 650 zł.</p>
+        <p>Udział procentowy pracownika to jego maksimum podzielone przez sumę maksimów (3 450 zł). Pula bazowa to zysk pomniejszony o sumę gwarancji (800 zł). Kwota wstępna to gwarancja plus udział w puli bazowej, ograniczona od góry maksimum.</p>
+        <p>W kolumnie pomocniczej arkusza J1 znajduje się zysk pomniejszony o 0,000000000001. Natalia otrzymuje dodatkowo tę wartość pomnożoną przez 900/1 550, a Łukasz przez 650/1 550. Anna i Barbara nie otrzymują tego dodatkowego składnika. Wynik każdego pracownika jest następnie ograniczany do przedziału od gwarancji do maksimum.</p>
+        <p>Wynik końcowy jest odpowiednikiem kolumny M/N arkusza „Premie_Podsumowanie”. Obliczenia zachowują formuły źródłowe, również tam, gdzie ich działanie może wydawać się nietypowe.</p>
+      </div>
+    </details>
+    <div class="notice">Uwaga: aplikacja odwzorowuje formuły z arkusza, a nie interpretuje ich biznesowo. Przed wykorzystaniem do wypłat warto porównać wyniki testowe z Excelem/Numbers.</div>
+  </section>
+  <footer>Wersja 1.0 · Działa lokalnie w przeglądarce. Nie wysyła danych na serwer.</footer>
+</main>
+<script>
+(() => {
+  const people = [
+    { name: "Anna", guarantee: 500, max: 1000, extraBase: 0 },
+    { name: "Natalia", guarantee: 0, max: 900, extraBase: 900 },
+    { name: "Barbara", guarantee: 300, max: 900, extraBase: 0 },
+    { name: "Łukasz", guarantee: 0, max: 650, extraBase: 650 }
+  ];
+  const sumGuarantee = people.reduce((s,p) => s + p.guarantee, 0); // C6 = 800
+  const sumMax = people.reduce((s,p) => s + p.max, 0);             // F6 = 3450
+  const sumExtra = people.reduce((s,p) => s + p.extraBase, 0);     // K6 = 1550
+  const epsilon = 1e-12;                                           // I6
+
+  const money = n => new Intl.NumberFormat("pl-PL", {
+    style:"currency", currency:"PLN", minimumFractionDigits:2, maximumFractionDigits:2
+  }).format(n);
+  const pct = n => new Intl.NumberFormat("pl-PL", {
+    style:"percent", minimumFractionDigits:2, maximumFractionDigits:2
+  }).format(n);
+  const clamp = (value, min, max) => value < min ? min : (value > max ? max : value);
+
+  function calculate(profit) {
+    const pool = profit - sumGuarantee; // Premie_Tabela 1!B2
+    const helperJ1 = profit - epsilon;  // Premie_Podsumowanie!J1
+    return people.map((p, index) => {
+      const share = p.max / sumMax;       // D
+      const poolShare = pool * share;     // G
+      const beforeCap = p.guarantee + poolShare; // H
+      const cappedAtMax = beforeCap > p.max ? p.max : beforeCap; // I
+      const extraShare = p.extraBase / sumExtra; // L
+      let adjusted = cappedAtMax;         // J for Anna and Barbara
+      if (index === 1 || index === 3) adjusted = cappedAtMax + helperJ1 * extraShare;
+      const final = clamp(adjusted, p.guarantee, p.max); // M/N
+      return { ...p, share, poolShare, cappedAtMax, adjusted, final,
+               extra: (index === 1 || index === 3) ? helperJ1 * extraShare : 0 };
+    });
+  }
+
+  const input = document.getElementById("profit");
+  function render() {
+    const parsed = Number(input.value);
+    const profit = Number.isFinite(parsed) ? parsed : 0;
+    const rows = calculate(profit);
+    const pool = profit - sumGuarantee;
+    document.getElementById("pool").textContent = money(pool);
+    document.getElementById("sum").textContent = money(rows.reduce((s,r) => s+r.final,0));
+    document.getElementById("max").textContent = money(sumMax);
+    document.getElementById("results").innerHTML = rows.map(r => `
+      <tr>
+        <td>${r.name}</td>
+        <td>${money(r.guarantee)}</td>
+        <td>${pct(r.share)}</td>
+        <td>${money(r.cappedAtMax)}</td>
+        <td>${money(r.extra)}</td>
+        <td class="final">${money(r.final)}</td>
+        <td>${money(r.max)}</td>
+      </tr>`).join("");
+    document.getElementById("t-guarantee").textContent = money(sumGuarantee);
+    document.getElementById("t-final").textContent = money(rows.reduce((s,r) => s+r.final,0));
+    document.getElementById("t-max").textContent = money(sumMax);
+  }
+  input.addEventListener("input", render);
+  render();
+})();
+</script>
+</body>
+</html>
