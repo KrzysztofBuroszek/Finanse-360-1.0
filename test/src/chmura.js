@@ -13,8 +13,8 @@
     appId: "1:1067106519667:web:f85a3618227476baab3806"
   };
   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
-  var KLUCZE = ["f360_dochody_v1", "f360_wydatki_stale_v1", "f360_zaplanowane_v1", "f360_pojazdy_v1", "f360_inwestycje_v1", "f360_poduszka_v1", "f360_dzieci_v1", "f360_konta_v1"];
-  var NOWE = ["f360_dzieci_v1", "f360_konta_v1"]; /* klucze dodane później: brak w kopii nie może ich skasować */
+  var KLUCZE = ["f360_dochody_v1", "f360_wydatki_stale_v1", "f360_zaplanowane_v1", "f360_pojazdy_v1", "f360_inwestycje_v1", "f360_poduszka_v1", "f360_dzieci_v1", "f360_konta_v1", "f360_majatek_v1"];
+  var NOWE = ["f360_dzieci_v1", "f360_konta_v1", "f360_majatek_v1"]; /* klucze dodane później: brak w kopii nie może ich skasować */
   var K_SYNC = "f360_chmura_czas";
   var K_HASH = "f360_chmura_hash";
 
@@ -53,7 +53,12 @@
   }
 
   function eksport() {
-    var tekst = JSON.stringify({ aplikacja: "Finanse 360", data: dzisiaj(), dane: migawka() }, null, 1);
+    var kopia = { aplikacja: "Finanse 360", data: dzisiaj(), dane: migawka() };
+    var zdjecia = {}, brak = 0;
+    window.F360.majatek.idZdjec().forEach(function (id) { var d = window.F360.zdjecia.daj(id); if (d) { zdjecia[id] = d; } else { brak++; } });
+    if (brak && !window.confirm("Na tym urządzeniu brakuje zdjęć: " + brak + ". Nie trafią do kopii. Zapisać kopię mimo to?")) { return; }
+    if (Object.keys(zdjecia).length) { kopia.zdjecia = zdjecia; }
+    var tekst = JSON.stringify(kopia, null, 1);
     var blob = new Blob([tekst], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -75,7 +80,11 @@
       if (!window.confirm("Wczytać dane z pliku z dnia " + (o.data || "?") + "? Zastąpią dane WERSJI TESTOWEJ (Twoje prawdziwe dane zostaną bez zmian).")) { return; }
       KLUCZE.forEach(function (k) { if (NOWE.indexOf(k) >= 0 && !o.dane[k]) { return; } try { window.localStorage.removeItem(k); } catch (e) { /* brak dostępu */ } });
       klucze.forEach(function (k) { lset(k, o.dane[k]); });
-      window.location.reload();
+      var zdjecia = o.zdjecia && typeof o.zdjecia === "object" ? o.zdjecia : {};
+      Promise.all(Object.keys(zdjecia).filter(function (id) { return /^data:image\//.test(String(zdjecia[id])); })
+        .map(function (id) { return window.F360.zdjecia.zapisz(id, zdjecia[id]); }))
+        .catch(function () { window.alert("Dane wczytane, ale nie wszystkie zdjęcia udało się zapisać."); })
+        .then(function () { window.location.reload(); });
     };
     r.readAsText(plik);
   }
@@ -126,6 +135,54 @@
     window.location.reload();
   }
 
+  /* Zdjęcia (1.10): każde w osobnym dokumencie, żeby nie zapełniły dokumentu z danymi (limit 1 MB).
+     f360_foto_chmura i f360_foto_usun to notatki tego urządzenia, nie dane. */
+  var zdjeciaTrwa = false;
+  var zdjeciaBladCzas = 0;
+  function lista(k) { try { return JSON.parse(lget(k)) || []; } catch (e) { return []; } }
+  function dokZdjecia(id) { return fb.f.doc(fb.db, "uzytkownicy", uzytkownik.uid, "zdjecia", id); }
+
+  function zdjeciaDoZrobienia() {
+    var wChmurze = lista("f360_foto_chmura");
+    var ids = window.F360.majatek.idZdjec();
+    return {
+      usun: lista("f360_foto_usun"),
+      wyslij: ids.filter(function (id) { return window.F360.zdjecia.daj(id) && wChmurze.indexOf(id) < 0; }),
+      pobierz: ids.filter(function (id) { return !window.F360.zdjecia.daj(id); })
+    };
+  }
+
+  function uzgodnijZdjecia() {
+    if (!fb || !uzytkownik || zdjeciaTrwa || Date.now() - zdjeciaBladCzas < 60000) { return Promise.resolve(); }
+    zdjeciaTrwa = true;
+    return window.F360.zdjecia.gotowe.then(function () {
+      var z = zdjeciaDoZrobienia();
+      var nowe = 0;
+      var kolejka = Promise.resolve();
+      function znane(id, jest) {
+        var l = lista("f360_foto_chmura").filter(function (x) { return x !== id; });
+        if (jest) { l.push(id); }
+        lset("f360_foto_chmura", JSON.stringify(l));
+      }
+      z.usun.forEach(function (id) {
+        kolejka = kolejka.then(function () { return fb.f.deleteDoc(dokZdjecia(id)); }).then(function () {
+          znane(id, false);
+          lset("f360_foto_usun", JSON.stringify(lista("f360_foto_usun").filter(function (x) { return x !== id; })));
+        });
+      });
+      z.wyslij.forEach(function (id) {
+        kolejka = kolejka.then(function () { return fb.f.setDoc(dokZdjecia(id), { d: window.F360.zdjecia.daj(id) }); }).then(function () { znane(id, true); });
+      });
+      z.pobierz.forEach(function (id) {
+        kolejka = kolejka.then(function () { return fb.f.getDoc(dokZdjecia(id)); }).then(function (snap) {
+          if (!snap.exists()) { return null; } /* jeszcze nie wysłane z drugiego urządzenia */
+          return window.F360.zdjecia.zapisz(id, snap.data().d).then(function () { znane(id, true); nowe++; });
+        });
+      });
+      return kolejka.then(function () { if (nowe) { window.F360.majatek.odswiez(); } });
+    }).catch(function (e) { zdjeciaBladCzas = Date.now(); ustaw("Zdjęcia: " + blad(e)); }).then(function () { zdjeciaTrwa = false; });
+  }
+
   /* Porównuje stan lokalny z chmurą i wysyła albo pobiera. */
   function uzgodnij() {
     if (!fb || !uzytkownik || zajety) { return Promise.resolve(); }
@@ -152,7 +209,7 @@
         return null;
       }
       return wyslij().then(function () { ustaw("Dane z tego urządzenia wysłane do chmury."); });
-    }).catch(function (e) { problem = true; ustaw(blad(e)); }).then(function () { zajety = false; rysuj(); });
+    }).catch(function (e) { problem = true; ustaw(blad(e)); }).then(function () { zajety = false; rysuj(); if (!problem) { uzgodnijZdjecia(); } });
   }
 
   function zaloguj(email, haslo) {
@@ -252,7 +309,11 @@
     rysuj();
     /* wcześniejsze logowanie zostaje pamiętane przez Firebase; ładujemy SDK tylko gdy wiemy, że było logowanie */
     if (window.F360.tryb !== "test" && lget(K_SYNC) !== null) { laduj().catch(function () { /* brak internetu: aplikacja działa dalej */ }); }
-    window.setInterval(function () { if (uzytkownik && !zajety && brudne()) { uzgodnij(); } odswiezDiode(); }, 3000);
+    window.setInterval(function () {
+      if (uzytkownik && !zajety && brudne()) { uzgodnij(); }
+      else if (uzytkownik && !zajety) { var z = zdjeciaDoZrobienia(); if (z.usun.length || z.wyslij.length) { uzgodnijZdjecia(); } }
+      odswiezDiode();
+    }, 3000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden && uzytkownik) { uzgodnij(); } });
   }
 
