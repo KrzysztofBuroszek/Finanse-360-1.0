@@ -392,3 +392,23 @@ button.komorka.odsylacz{border-bottom-style:none;color:var(--akcent)}
 #app .tabela-roku.pods-tabela th,#app .tabela-roku.pods-tabela td{padding-left:5px;padding-right:5px}
 #app .tabela-roku.pods-tabela .nz{min-width:150px;white-space:normal}
 #app .tabela-roku.pods-tabela input.kwota{width:64px;padding:4px}
+
+/* Majątek (1.10) */
+.maj-wiersz{align-items:center}
+.maj-mini{width:56px;height:56px;flex:none;border:1px solid var(--linia);border-radius:10px;background:var(--tlo-karty);padding:0;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--cichy)}
+.maj-mini img{width:100%;height:100%;object-fit:cover}
+div.maj-mini{cursor:default}
+.maj-otworz{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:transparent;font:inherit;color:var(--tekst);text-align:left;padding:4px 0;cursor:pointer}
+.maj-otworz .nazwa{flex:1;min-width:0;overflow-wrap:anywhere}
+.maj-otworz small{display:block;color:var(--cichy);font-size:13px}
+.maj-wart{font-weight:600;white-space:nowrap}
+.maj-brak{color:var(--cichy);font-size:13px;white-space:nowrap}
+.maj-szukaj{width:100%;margin-bottom:10px}
+input.maj-procent{width:58px;text-align:right}
+.maj-odstep{margin-top:16px}
+.maj-formularz textarea{width:100%;font:inherit;color:var(--tekst);border:1px solid var(--linia);border-radius:10px;padding:9px 10px;background:var(--karta)}
+.maj-zdjecie .pasek{margin-top:0}
+.maj-duze{display:flex;flex-direction:column;gap:10px;align-items:center;max-width:94vw}
+.maj-duze img{max-width:94vw;max-height:78vh;border-radius:12px}
+.gwarancje{margin-bottom:14px}
+.gwarancje button{width:100%;text-align:left}

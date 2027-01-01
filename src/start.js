@@ -90,6 +90,14 @@
     uklad.appendChild(lewa);
     kontener.appendChild(uklad);
     F.miesiac.skrot(lewa, y, m);
+    var gw = F.majatek.konczaceSie();
+    if (gw.length) {
+      lewa.appendChild(el("div", { class: "karta uwaga gwarancje", id: "start-gwarancje" }, [
+        el("h2", { text: "Kończy się gwarancja" })
+      ].concat(gw.map(function (g) {
+        return el("button", { class: "przycisk cichy", text: g.nazwa + " – do " + g.data + (g.dni === 0 ? " (dziś)" : " (za " + g.dni + " dni)"), onclick: function () { F.idz("majatek"); } });
+      }))));
+    }
     lewa.appendChild(paliwo());
     lewa.appendChild(el("div", { class: "start" }, [
       kafel("stale", "Wydatki stałe", "wydatki-stale", "Do zapłaty", zl(stale.doZaplaty), "", [
