@@ -2,6 +2,9 @@
 
 Aplikacja webowa odwzorowująca logikę arkusza `Premie_Podsumowanie` z pliku `Premie 0.9`.
 
+## Adres strony
+Opublikowana aplikacja: https://krzysztofburoszek.github.io/Finanse-360-1.0/kalkulator-premii/
+
 ## Uruchomienie lokalne
 Otwórz plik `index.html` w przeglądarce. Nie wymaga instalacji, serwera ani dodatkowych bibliotek.
 
