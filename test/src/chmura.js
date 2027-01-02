@@ -199,6 +199,16 @@
       var zmienioneZdalnie = String(zdalne.czas) !== sync;
       var lokalnieZmienione = brudne();
       if (!zmienioneZdalnie) {
+        /* 1.11: starsza wersja aplikacji mogła pominąć albo nadpisać dane dodane później */
+        var dane = zdalne.dane || {};
+        var doPobrania = NOWE.filter(function (k) { return dane[k] && !lokalne[k]; });
+        if (doPobrania.length) {
+          doPobrania.forEach(function (k) { lset(k, dane[k]); });
+          if (!lokalnieZmienione) { lset(K_HASH, skrot(migawka())); }
+          window.location.reload();
+          return null;
+        }
+        if (NOWE.some(function (k) { return lokalne[k] && !dane[k]; })) { lokalnieZmienione = true; }
         if (lokalnieZmienione) { return wyslij().then(function () { ustaw("Zapisano w chmurze."); }); }
         ustaw("Dane są zsynchronizowane.");
         return null;
