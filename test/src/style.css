@@ -412,3 +412,15 @@ input.maj-procent{width:58px;text-align:right}
 .maj-duze img{max-width:94vw;max-height:78vh;border-radius:12px}
 .gwarancje{margin-bottom:14px}
 .gwarancje button{width:100%;text-align:left}
+
+/* 1.12: Ustawienia z kopią danych; przycisk z wersją i lampką */
+body > #chmura{display:none}
+#ustawienia-okno .info-okno{max-height:85vh;overflow-y:auto}
+#ustawienia-okno #chmura{max-width:none;margin:8px 0 16px;padding:0}
+.ustawienia{white-space:nowrap}
+.dioda-przycisk{margin:0 0 0 8px}
+.pasek-tel .ustawienia{margin:0;padding-left:10px;padding-right:12px}
+.pasek-tel .tel-start{white-space:nowrap}
+.pasek-tel .menu-guzik{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu .ustawienia{display:flex;align-items:center;flex-wrap:wrap}
+@media (max-width:699px){ .pasek-tel .ust-nazwa{font-size:0} .pasek-tel .ust-nazwa::before{content:"⚙ ";font-size:15px} }

@@ -39,7 +39,11 @@
     var okno = el("div", "info-okno");
     okno.setAttribute("role", "dialog");
     okno.setAttribute("aria-label", "Ustawienia");
-    okno.appendChild(el("strong", "info-tytul", "Ustawienia – motyw"));
+    okno.appendChild(el("strong", "info-tytul", "Ustawienia"));
+    /* Kopia danych i chmura: ten sam element co dotąd (chmura.js), tylko pokazywany w Ustawieniach. */
+    var kopie = document.getElementById("chmura");
+    if (kopie) { okno.appendChild(kopie); }
+    okno.appendChild(el("strong", "info-tytul", "Motyw"));
     var guziki = MOTYWY.map(function (m) {
       var b = el("button", "motyw-wybor");
       b.type = "button";
@@ -61,7 +65,10 @@
       guziki.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-motyw-wybor") === wybrany)); });
     }
     zaznacz();
-    function zamknij() { tlo.parentNode.removeChild(tlo); }
+    function zamknij() {
+      if (kopie) { document.body.appendChild(kopie); }
+      tlo.parentNode.removeChild(tlo);
+    }
     var ok = el("button", "przycisk info-zamknij", "Zamknij");
     ok.type = "button";
     ok.addEventListener("click", zamknij);

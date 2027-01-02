@@ -24,7 +24,7 @@
   var problem = false;
   var komunikat = "";
   var panel = null;
-  var otwarty = false;
+  var otwarty = true;
 
   function lget(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
   function lset(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* tryb prywatny */ } }
@@ -255,7 +255,13 @@
   /* zielona dioda: zalogowano, brak błędu i brak niewysłanych zmian */
   function stanOk() { return !!uzytkownik && !problem && !brudne(); }
 
+  window.F360.chmuraOk = stanOk;
+
   function odswiezDiode() {
+    Array.prototype.forEach.call(document.querySelectorAll(".dioda-przycisk"), function (p) {
+      p.classList.toggle("ok", stanOk());
+      p.setAttribute("aria-label", stanOk() ? "Dane zsynchronizowane z chmurą" : "Brak synchronizacji z chmurą");
+    });
     var dd = document.getElementById("chmura-dioda");
     if (!dd) { return; }
     var ok = stanOk();
@@ -311,6 +317,7 @@
     if (komunikat) { t.appendChild(el("p", { class: "notka", id: "chmura-komunikat", text: komunikat })); }
     d.appendChild(t);
     panel.appendChild(d);
+    odswiezDiode();
   }
 
   function start() {
