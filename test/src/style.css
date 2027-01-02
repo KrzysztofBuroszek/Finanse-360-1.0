@@ -417,10 +417,20 @@ input.maj-procent{width:58px;text-align:right}
 body > #chmura{display:none}
 #ustawienia-okno .info-okno{max-height:85vh;overflow-y:auto}
 #ustawienia-okno #chmura{max-width:none;margin:8px 0 16px;padding:0}
-.ustawienia{white-space:nowrap}
-.dioda-przycisk{margin:0 0 0 8px}
-.pasek-tel .ustawienia{margin:0;padding-left:10px;padding-right:12px}
-.pasek-tel .tel-start{white-space:nowrap}
-.pasek-tel .menu-guzik{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.menu .ustawienia{display:flex;align-items:center;flex-wrap:wrap}
-@media (max-width:699px){ .pasek-tel .ust-nazwa{font-size:0} .pasek-tel .ust-nazwa::before{content:"⚙ ";font-size:15px} }
+.ustawienia .dioda-przycisk{margin:0 0 0 6px}
+.ust-dol{white-space:nowrap}
+/* iPhone: Start, Menu, Ustawienia – trzy równe przyciski */
+.pasek-tel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pasek-tel > button{box-sizing:border-box;width:100%;height:52px;min-width:0;margin:0;padding:2px 4px;border-radius:12px;font-size:15px;font-weight:600;line-height:1.2;text-align:center;overflow:hidden}
+.pasek-tel .ustawienia{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--tekst)}
+.pasek-tel .ust-dol{font-size:12px;font-weight:400}
+/* iPad: Ustawienia tej samej wielkości co pozostałe pozycje menu */
+@media (min-width:700px){
+  .menu .ustawienia{display:flex;align-items:center;justify-content:space-between;gap:4px;white-space:nowrap}
+  .menu .ust-dol{font-size:12px}
+}
+/* jeden styl dla trzech przycisków (aktywny Start zostaje wypełniony) */
+.pasek-tel > button.tel-start,.pasek-tel > button.menu-guzik,.pasek-tel > button.ustawienia{border:1.5px solid var(--ramka,var(--linia));text-align:center;font-size:15px;font-weight:600}
+.pasek-tel > button.menu-guzik,.pasek-tel > button.ustawienia{background:var(--karta);color:var(--tekst)}
+@media (max-width:359px){ .pasek-tel > button.menu-guzik{font-size:13px} }
+@media (min-width:700px){ .menu button.ustawienia{color:var(--tekst)} }

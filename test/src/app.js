@@ -2,7 +2,7 @@
   "use strict";
 
   /* Numer wersji: 0.<etap>.<kolejna paczka>. Zwiększany z każdą paczką z kodem. */
-  var WERSJA = "1.12-test1";
+  var WERSJA = "1.12-test2";
   var DATA_WERSJI = "2.01.2027";
 
   /* Nawigacja 1.4: jeden poziom według tematu; „Plan roku” osobno na dole. Zapamiętywane są tylko podzakładki (f360_nav_v2). */
@@ -107,9 +107,11 @@
     function ustawienia() {
       var b = el("button", { class: "przycisk cichy ustawienia", id: "ustawienia", onclick: function () { window.F360.ustawienia(); } });
       var ok = !!(window.F360.chmuraOk && window.F360.chmuraOk());
-      b.appendChild(el("span", { class: "ust-nazwa", text: "⚙ Ustawienia · " }));
-      b.appendChild(el("span", { text: "v" + WERSJA.split("-")[0] }));
-      b.appendChild(el("span", { class: "dioda dioda-przycisk" + (ok ? " ok" : ""), role: "img", "aria-label": ok ? "Dane zsynchronizowane z chmurą" : "Brak synchronizacji z chmurą" }));
+      b.appendChild(el("span", { class: "ust-nazwa", text: "Ustawienia" }));
+      var dol = el("span", { class: "ust-dol" });
+      b.appendChild(dol);
+      dol.appendChild(el("span", { text: "v" + WERSJA.split("-")[0] }));
+      dol.appendChild(el("span", { class: "dioda dioda-przycisk" + (ok ? " ok" : ""), role: "img", "aria-label": ok ? "Dane zsynchronizowane z chmurą" : "Brak synchronizacji z chmurą" }));
       return b;
     }
     function pozycjaMenu(o) {
@@ -125,8 +127,8 @@
     } else {
       var pasekTel = el("div", { class: "pasek-tel" });
       pasekTel.appendChild(el("button", { class: "tel-start" + (nav.top === "start" ? " aktywne" : ""), id: "tel-start", text: "⌂ Start", onclick: function () { idz("start"); } }));
-      pasekTel.appendChild(ustawienia());
       pasekTel.appendChild(el("button", { class: "menu-guzik", id: "menu-guzik", "aria-expanded": String(menuOtwarte), text: (nav.top === "start" ? "Menu" : p.nazwa) + "  ▾", onclick: function () { menuOtwarte = !menuOtwarte; rysuj(); } }));
+      pasekTel.appendChild(ustawienia());
       naglowek.appendChild(pasekTel);
       LISTA_TEL.forEach(function (id) { menu.appendChild(id === "-" ? el("hr", { class: "menu-kreska" }) : pozycjaMenu(pozycja(id))); });
     }
